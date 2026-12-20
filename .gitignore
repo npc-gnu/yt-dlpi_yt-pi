@@ -1,0 +1,19 @@
+# secrets — never commit
+cookie.txt
+*.cookies
+*.cookie
+*.netscape
+session-*.md
+
+# local downloads / outputs
+downloads/
+*.mp4
+*.mkv
+*.webm
+*.mp3
+*.m4a
+*.part
+
+# python
+__pycache__/
+*.pyc
