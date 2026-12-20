@@ -17,7 +17,9 @@ vary by video.
   normal control (`age_limit=0`) and the restricted test video
   (`age_limit=18`). An 8-second control download completed as AV1 at
   3840×2160 (4K), confirming the wrapper downloads above 360p on normal videos.
-  `--dry-run` also passed on the normal control.
+  `--dry-run` also passed on the normal control. This control result says
+  nothing about the restricted test video's resolution; after the latest
+  cookie refresh, that target received a metadata check only.
 - For the tested video `kCQYoDVJlS8`, the 360p fallback completed; higher
   format fetches returned **HTTP 403** even with the PO-token provider. This
   is evidence for that video/session, not a universal 360p ceiling.
@@ -37,7 +39,8 @@ vary by video.
   name alone does not establish a separate player-attestation mechanism.
 - The local `cookie.txt` was refreshed on 2026-12-20 and has mode 600. The
   wrapper found expected auth-cookie names and successfully fetched metadata
-  for both the normal and restricted test videos. The jar remains staged to a
+  for both the normal and restricted test videos. This confirms metadata
+  access, not higher-resolution media access. The jar remains staged to a
   private copy for every yt-dlp run.
 - REA opened `/tmp/opencode/yt-dlp-sabr-linux` as an x86-64 ELF
   (SHA-256 `6e1b0ee8dff4b28810e54065254f4a0bbbdf364bc064c9d68b5f40f5bfc887f9`).
@@ -55,9 +58,6 @@ vary by video.
 - Memory bank lives in `memory/`. A fresh local Git repository was initialized
   on 2026-12-20 because the supplied checkout had no Git metadata; prior
   history was not available to restore.
-- Cookie jar was refreshed on 2026-12-20 and contains expected auth-cookie
-  names. Its server-side validity is unknown because DNS resolution failed
-  during the latest probe.
 
 ## Incident 2026-12-18: cookie jar lost session
 
@@ -72,8 +72,8 @@ parallel.
 ## Key findings (do not re-derive)
 
 - `cookie.txt` contains expected auth-cookie names (`SID`, `SAPISID`,
-  `__Secure-3PAPISID`); the latest live check could not establish whether the
-  session is accepted. Last known account state was not age-verified.
+  `__Secure-3PAPISID`); the latest live check retrieved metadata successfully.
+  Last known account state was not age-verified.
 - `--js-runtimes node` is mandatory: without it yt-dlp cannot solve the player
   JS challenge and even normal videos fail with "Requested format is not
   available".

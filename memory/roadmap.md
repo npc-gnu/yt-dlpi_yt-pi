@@ -9,6 +9,9 @@
 - [x] Rechecked with the refreshed cookie jar: metadata probe succeeded for a
       normal control and the restricted target; an 8-second normal-video
       download completed at 3840×2160.
+- [x] Keep the 4K normal-video control separate from the restricted target:
+      the latest cookie refresh was followed by a metadata check for the
+      target, not a new resolution test.
 - [x] Kept quality findings scoped to tested videos. A separate age-limited
       comparison delivered SABR media beyond 60 seconds, so the target's 360p
       result is not a universal ceiling.
