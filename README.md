@@ -273,5 +273,5 @@ This repository uses split licensing:
   Invariant Sections, no Front-Cover Texts, and no Back-Cover Texts. See
   [LICENSE-DOCS](LICENSE-DOCS).
 
-Copyright (C) 2026 ytdl contributors. `yt-dlp` is a separate project with its
+Copyright (C) 2026 npc-gnu. `yt-dlp` is a separate project with its
 own license.
