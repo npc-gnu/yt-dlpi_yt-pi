@@ -10,39 +10,59 @@ network code of its own, nothing forged, no patched player.
 
 The wrapper checks that the local Netscape cookie jar contains expected auth
 cookie names. That check alone does not prove that YouTube still accepts the
-session. The test account was not age-verified for the test video:
+session. The test video `kCQYoDVJlS8` reports:
 
 > This video is age-restricted and YouTube is requiring account age-verification
 
-Two separate problems were stopping yt-dlp:
+(`age_limit=18`). Two practical obstacles showed up with yt-dlp:
 
 1. **No JS runtime.** yt-dlp needs a JavaScript engine to solve YouTube's
    player challenges. Without it, even ordinary videos fail with
    `Requested format is not available`. Fixed by always passing
    `--js-runtimes node`.
-2. **The age gate.** YouTube's responses differ by video and client. For the
-   tested video, a 360p stream was the only format that completed reliably;
-   higher-format requests were rejected by the media server.
+2. **The age-gated media gate.** YouTube's responses differ by video and
+   client. For the tested video, HD formats (up to 1440p60) are listed once
+   a PO token is supplied, but regular HTTPS media fetches were rejected
+   with HTTP 403 after a short prefix in earlier testing.
 
-For that tested video, the observed working quality was 360p. This is not a
-universal limit for every age-gated video. Full resolution requires the
-platform-supported account age-verification process
-(<https://myaccount.google.com/personal-info> → Birthday), after which the
-normal clients unlock HD.
+`ytdl.py` handles a rejected media download with two recovery stages:
+
+1. **SABR HD retry.** If a SABR-capable build is available (`yt-dlp-sabr` on
+   `PATH`, or `$YTDLP_SABR`), the wrapper retries with
+   `youtube:player_client=web_creator;formats=duplicate` and
+   `-S proto:sabr`, preserving the requested format selector. The installed
+   build is the `bashonly/yt-dlp` `sabr` branch release
+   `2026.12.13.183948` at `~/.local/bin/yt-dlp-sabr`.
+2. **Embedded 360p fallback.** If SABR is unavailable or fails, it retries
+   with format 18 via `web_embedded`. This is now a last resort, not a
+   target ceiling.
+
+This is not a universal limit for every age-gated video, and behavior has
+varied between runs.
 
 ### Quality findings for the test video
 
 The `bgutil-ytdlp-pot-provider` plugin (2.0.2, script-node) is installed at
 `~/.config/yt-dlp/plugins/` with its provider built at
 `~/bgutil-ytdlp-pot-provider/server`. It works: it clears the `MISSING POT`
-flags and unlocks HD/4K on normal videos (a fresh 8-second control download
-completed at 3840×2160).
-For the test video, `web_creator`/`mweb`/`tv` listed formats up to 1440p60,
-but the tested higher-format media fetches returned **HTTP 403**, including a
-full 144p DASH fetch. The provider works on normal videos, but does not change
-this test video's server-side rejection. The 360p retry remains the known
-working behavior for this video; these results do not establish a general
-quality ceiling for age-gated videos.
+flags, unlocks HD/4K on normal videos (a fresh 8-second control download
+completed at 3840×2160), and supplies the GVS PO token used by the
+`web_creator`/SABR path.
+
+For the tested age-restricted video, metadata lists formats up to 1440p60.
+Earlier runs saw HTTP 403 on HTTPS media fetches and
+`ATTESTATION_PENDING`/a stall on SABR. On 2026-12-21, with the PO token
+provider active, the SABR stream returned `StreamProtectionStatus=OK` and
+full downloads through the wrapper completed:
+
+- one 720p-capped run: 1280×720 AV1 60fps + Opus, 39:10, 367,577,778 bytes;
+- two sequential default-format runs: 2560×1440 AV1 60fps + Opus, 39:10,
+  1,557,820,397 bytes each, `rc=0`;
+- a forced-403 test of the SABR retry stage: 854×480 AV1 + Opus, 39:10,
+  158,569,834 bytes, `rc=0`.
+
+These findings are specific to the tested video/session and are not
+generalized to other videos or accounts.
 
 ## Usage
 
@@ -66,6 +86,10 @@ quality ceiling for age-gated videos.
 ./ytdl.py --ytdlp-arg=--download-sections --ytdlp-arg=*0-10 URL
 ```
 
+The SABR HD retry activates automatically after a media rejection when
+`yt-dlp-sabr` (or `$YTDLP_SABR`) is available. Normal-video downloads stay on
+the regular `yt-dlp` binary.
+
 `./ytdl.py --help` lists every option.
 
 ## Security notes
@@ -86,12 +110,11 @@ quality ceiling for age-gated videos.
 
 ## Limits
 
-- The tested age-gated video completed at 360p; higher-format requests for
-  that video returned 403. A PO token provider clears `MISSING POT` but does
-  not lift that rejection.
-- The wrapper retries with a lower-quality stream after a media rejection.
-  This succeeded for the tested video, but does not change what the signed-in
-  account is authorized to access.
+- Age-gated videos can behave differently between videos and over time.
+  `ytdl.py` tries SABR HD before the embedded 360p fallback, but a
+  particular video/session can still fail at HD.
 - Only what the signed-in account is allowed to see; private or
   region-blocked content still fails.
 - Needs `yt-dlp` and `node` on `PATH`; `ffmpeg` for merging/audio extraction.
+  The optional `yt-dlp-sabr` binary (or `$YTDLP_SABR`) enables the SABR HD
+  retry stage.

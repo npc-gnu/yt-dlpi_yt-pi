@@ -12,6 +12,11 @@ Two things routinely break yt-dlp on a modern YouTube:
 2. Age-restricted videos need your signed-in session. This script feeds
    yt-dlp your Netscape cookie jar and refuses to run if the jar is
    readable by other users.
+3. Some age-gated videos list HD formats over regular HTTPS but reject the
+   media after a short prefix with HTTP 403. If a SABR-capable yt-dlp build
+   (`yt-dlp-sabr`, or `$YTDLP_SABR`) is available, retry those downloads
+   using the SABR streaming protocol before falling back to the embedded
+   360p stream.
 
 It is a thin, auditable layer over yt-dlp: no network calls of its own, no
 token forging, no patched player. If yt-dlp can play it as your account,
@@ -46,6 +51,13 @@ def find_ytdlp() -> str:
     if not exe:
         die("yt-dlp not found on PATH (install: pipx install yt-dlp)")
     return exe
+
+
+def find_sabr_ytdlp() -> str | None:
+    override = os.environ.get("YTDLP_SABR")
+    if override:
+        return override if os.access(override, os.X_OK) else None
+    return shutil.which("yt-dlp-sabr")
 
 
 def secure_cookies(path: Path) -> None:
@@ -93,16 +105,31 @@ def stage_cookies(src: Path) -> tuple[Path, tempfile.TemporaryDirectory]:
     return dst, tmp
 
 
-def build_base(args: argparse.Namespace) -> list[str]:
+def build_base(args: argparse.Namespace, exe: str | None = None) -> list[str]:
     cookies = getattr(args, "staged_cookies", args.cookies)
-    cmd = [find_ytdlp(), "--cookies", str(cookies), "--js-runtimes", "node"]
+    cmd = [exe or find_ytdlp(), "--cookies", str(cookies), "--js-runtimes", "node"]
     if args.archive:
         cmd += ["--download-archive", str(args.archive)]
     return cmd
 
 
-def build_download(args: argparse.Namespace, *, fallback: bool = False) -> list[str]:
-    cmd = build_base(args)
+def build_download(
+    args: argparse.Namespace, *, fallback: bool = False, sabr: bool = False
+) -> list[str]:
+    exe = None
+    if sabr:
+        exe = find_sabr_ytdlp()
+        if not exe:
+            die("yt-dlp-sabr not found (set YTDLP_SABR or add it to PATH)")
+    cmd = build_base(args, exe)
+
+    if sabr:
+        # The SABR branch exposes streaming-protocol duplicates alongside the
+        # regular HTTPS formats; prefer them when downloading.
+        cmd += [
+            "-S", "proto:sabr",
+            "--extractor-args", "youtube:player_client=web_creator;formats=duplicate",
+        ]
 
     if args.audio_only:
         cmd += ["-x", "--audio-format", args.audio_format]
@@ -115,7 +142,7 @@ def build_download(args: argparse.Namespace, *, fallback: bool = False) -> list[
     if fallback:
         # YouTube lists HD streams for age-gated videos but serves 403 on every
         # non-embedded one for unverified accounts. Format 18 (360p, combined)
-        # via the embedded player is the only one that actually downloads.
+        # via the embedded player is the last-resort fallback.
         cmd += ["--extractor-args", "youtube:player_client=web_embedded"]
 
     cmd += ["-N", str(args.concurrent), "-P", str(args.paths), "-o", args.output]
@@ -147,10 +174,9 @@ def run(cmd: list[str]) -> tuple[int, str]:
 def explain_failure(stderr_text: str) -> None:
     low = stderr_text.lower()
     if "age-restricted" in low or "verify your age" in low:
-        note("this video is age-gated and your account is not age-verified.")
-        note("yt-dlp falls back to the embedded player (360p max) when it can.")
-        note("for full quality, verify your age on the Google account itself:")
-        note("  https://myaccount.google.com/personal-info  ->  Birthday")
+        note("this video is age-gated and the available stream paths were rejected.")
+        note("SABR HD retry (if yt-dlp-sabr is installed) and the embedded 360p")
+        note("fallback both failed for this run.")
     elif "sign in to confirm" in low or "not a bot" in low:
         note("the cookie session looks invalid or expired. Re-export it from")
         note("a browser where youtube.com is signed in.")
@@ -204,8 +230,15 @@ def cmd_download(args: argparse.Namespace) -> int:
     if rc == 0:
         return 0
     if looks_like_media_rejected(err):
-        note("primary stream rejected (age gate / 403); retrying with the "
-             "embedded 360p stream")
+        if find_sabr_ytdlp():
+            note("primary stream rejected (age gate / 403); retrying via SABR HD")
+            rc, err = run(build_download(args, sabr=True) + args.urls)
+            if rc == 0:
+                return 0
+            note("SABR retry failed; retrying with the embedded 360p stream")
+        else:
+            note("primary stream rejected (age gate / 403); retrying with the "
+                 "embedded 360p stream")
         rc, err = run(build_download(args, fallback=True) + args.urls)
     if rc != 0:
         explain_failure(err)

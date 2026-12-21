@@ -17,6 +17,14 @@
       result is not a universal ceiling.
 - [x] Initialize local Git history on 2026-12-20 after finding no repository
       metadata in the supplied checkout. The previous history was unavailable.
+- [x] Added an automatic SABR HD retry using the `yt-dlp-sabr` build
+      (`~/.local/bin/yt-dlp-sabr`, bashonly sabr branch 2026.12.13.183948)
+      before the embedded 360p fallback. (See ADR-010.)
+- [x] Verified full >360p downloads of the age-gated target `kCQYoDVJlS8`
+      through `ytdl.py` without age verification: full 720p run, then two
+      sequential full default-format 2560×1440 AV1/Opus runs (39:10,
+      1,557,820,397 bytes each, `rc=0`), plus a forced-403 test of the SABR
+      retry stage (854×480, full duration, `rc=0`).
 
 ## Next (optional)
 - [ ] Smoke test script (simulate only, no downloads).

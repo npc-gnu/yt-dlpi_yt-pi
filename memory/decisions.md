@@ -48,7 +48,8 @@ No persistent server needed. Works: clears `MISSING POT` and enables HD/4K
 downloads on normal videos.
 
 ## ADR-008 — Keep the known fallback for kCQYoDVJlS8
-Status: accepted (2026-12-18); scope clarified (2026-12-20)
+Status: accepted (2026-12-18); scope clarified (2026-12-20);
+360p is now last resort after SABR retry (2026-12-21, see ADR-010)
 With valid cookies + GVS PO token, `web_creator`/`mweb`/`tv` list formats up
 to 1440p60 for `kCQYoDVJlS8`, but every media fetch returns HTTP 403 (tested
 720p range fetch and full 144p DASH 160). A control download of
@@ -67,3 +68,18 @@ primary command; if stderr looks like a media rejection (403 / forbidden /
 age / ffmpeg code 8), it retries once with a lower-quality format. This
 completed at 640x360 for the tested video; the result is not generalized to
 other videos or account access.
+
+## ADR-010 — SABR HD retry before the embedded 360p fallback
+Status: accepted (2026-12-21)
+The regular HTTPS formats for age-gated videos can list HD yet reject media
+fetches with HTTP 403. A SABR-capable yt-dlp build (bashonly/yt-dlp `sabr`
+branch release 2026.12.13.183948, standalone binary installed user-level at
+`~/.local/bin/yt-dlp-sabr`) exposes duplicate streaming-protocol formats via
+`youtube:formats=duplicate`; `-S proto:sabr` prefers them. `ytdl.py` keeps
+the system `yt-dlp` as the primary path, then on media rejection retries with
+`yt-dlp-sabr`, `youtube:player_client=web_creator;formats=duplicate`, and
+`-S proto:sabr`, preserving the user's format selector. If SABR is
+unavailable or also fails, the existing embedded format-18 (360p) fallback
+runs. The binary is found through `$YTDLP_SABR` or `yt-dlp-sabr` on PATH, so
+the wrapper still has no bundled binary and normal-video behavior is
+unchanged.

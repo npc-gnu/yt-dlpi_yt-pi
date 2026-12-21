@@ -9,55 +9,63 @@ YouTube videos using the user's own signed-in Netscape cookie jar
 (`cookie.txt`). What a session can access is controlled by YouTube and can
 vary by video.
 
-## Current state (2026-12-20)
+## Current state (2026-12-21)
 
 - `ytdl.py` works: `--check`, `--dry-run`, download, `--archive`, `--audio-only`,
-  `--ytdlp-arg` passthrough. Tested end-to-end on `kCQYoDVJlS8` (8 s slice).
-- With the refreshed jar on 2026-12-20, `--check` fetched metadata for the
-  normal control (`age_limit=0`) and the restricted test video
-  (`age_limit=18`). An 8-second control download completed as AV1 at
-  3840×2160 (4K), confirming the wrapper downloads above 360p on normal videos.
-  `--dry-run` also passed on the normal control. This control result says
-  nothing about the restricted test video's resolution; after the latest
-  cookie refresh, that target received a metadata check only.
-- For the tested video `kCQYoDVJlS8`, the 360p fallback completed; higher
-  format fetches returned **HTTP 403** even with the PO-token provider. This
-  is evidence for that video/session, not a universal 360p ceiling.
-- The provider (`bgutil` 2.0.2) loads and works on normal videos (1080p
-  control previously, and a 4K 8-second clip on 2026-12-20). A separate
-  age-limited comparison video returned SABR media through 66 seconds with
-  `StreamProtectionStatus=OK`, showing that the earlier blanket claim was too
-  broad. No full-download result for that comparison is recorded.
-- On `kCQYoDVJlS8`, saved SABR logs show `ATTESTATION_PENDING` at media times
-  20.333, 41.200, and 59.900 seconds; the download then stalled. A separate
-  saved UMP response requested at 60,000 ms returned enum value 3
-  (`ATTESTATION_REQUIRED`) for this video. A normal-video control response at
-  the same playback time returned value 1 (`OK`).
-- The SABR fork source defines status values `OK=1`, `ATTESTATION_PENDING=2`,
-  and `ATTESTATION_REQUIRED=3`. Its processor maps `PENDING` to a pending
-  PO-token state and `REQUIRED` to an invalid/missing token state. The status
-  name alone does not establish a separate player-attestation mechanism.
-- The local `cookie.txt` was refreshed on 2026-12-20 and has mode 600. The
-  wrapper found expected auth-cookie names and successfully fetched metadata
-  for both the normal and restricted test videos. This confirms metadata
-  access, not higher-resolution media access. The jar remains staged to a
-  private copy for every yt-dlp run.
-- REA opened `/tmp/opencode/yt-dlp-sabr-linux` as an x86-64 ELF
-  (SHA-256 `6e1b0ee8dff4b28810e54065254f4a0bbbdf364bc064c9d68b5f40f5bfc887f9`).
-  Its MCP artifact-inventory and close calls were denied by Codex's
-  `approval_policy=never`; the installed REA 7.2 CLI successfully inventoried
-  it as a PyInstaller image with Python 3.14 (159 archive entries; 1,855
-  inventory nodes, all available hashes verified). Evidence summary ID:
+  `--ytdlp-arg` passthrough. Media recovery chain: primary system `yt-dlp` →
+  SABR HD retry on rejection → embedded format 18 (360p) fallback.
+- `kCQYoDVJlS8` (`age_limit=18`, "İNCELEME: GTA IV", 39:10) now completes at HD
+  through `ytdl.py` with the non-age-verified account:
+  - 2026-12-21 full 720p wrapper run (`-f 'bv*[height<=720]+ba'`):
+    1280x720 AV1 60fps + Opus, duration 2349.914 s, 367,577,778 bytes, rc=0.
+  - 2026-12-21 two full default-format wrapper runs, sequential:
+    each 2560x1440 AV1 60fps + Opus, duration 2349.914 s, 1,557,820,397 bytes,
+    rc=0.
+  - 2026-12-21 forced-rejection test (fake `yt-dlp` returning HTTP 403):
+    wrapper logged `ytdl: primary stream rejected (age gate / 403); retrying
+    via SABR HD`; the `yt-dlp-sabr` retry completed the full video with
+    `-f 'bv*[height<=480]+ba'` at 854x480 AV1 30fps + Opus, duration
+    2349.914 s, 158,569,834 bytes, rc=0.
+- SABR-capable build: `bashonly/yt-dlp` `sabr` branch standalone binary
+  2026.12.13.183948 installed at `~/.local/bin/yt-dlp-sabr` (SHA-256
+  `6e1b0ee8dff4b28810e54065254f4a0bbbdf364bc064c9d68b5f40f5bfc887f9`).
+  `ytdl.py` finds it via `$YTDLP_SABR` or `yt-dlp-sabr` on PATH.
+  `/usr/local/bin/yt-dlp` (2026.12.18.232715, no SABR support) stays primary,
+  so normal-video behavior is unchanged.
+- SABR retry passes `-S proto:sabr` and extractor args
+  `youtube:player_client=web_creator;formats=duplicate`. The branch exposes
+  SABR duplicates only with `formats=duplicate`; without it only `https`
+  formats appear. `-S proto:sabr` makes the default/normal selector pick SABR
+  duplicates (e.g. 400-1+251-3 1440p60, 398-1+251-3 720p60) while preserving
+  the user's `--format`.
+- With bgutil 2.0.2 active (video-ID-bound GVS PO token), SABR on
+  `kCQYoDVJlS8` on 2026-12-21 returned `StreamProtectionStatus=OK` (`sps:OK`)
+  from t=20333 ms and streamed through all 2349.914 s. Earlier the same day,
+  SABR showed `ATTESTATION_PENDING` at 20.333/41.200/59.900 s and stalled,
+  and a UMP response at 60,000 ms returned enum 3 (`ATTESTATION_REQUIRED`).
+  That was temporal/server-side variation, not permanent. A `datasyncId`-bound
+  token (`100283490314360973916||`, 140-char) also passed SABR past 78 s, but
+  the normal video-ID-bound plugin token worked, so session binding was not
+  required.
+- Earlier same-day findings (historical): `web_creator`/`mweb`/`tv` listed up
+  to 1440p60 but HTTPS fetches returned HTTP 403 after a short prefix;
+  `--download-sections` was not the cause; format 18 via `web_embedded` gave
+  360p. Later 2026-12-21 runs had the primary HTTPS path complete full 720p
+  and 1440p downloads through the wrapper too.
+- Normal-video control: 1080p download worked earlier; a fresh 8-second
+  control completed at 3840x2160 (4K) on 2026-12-20. The provider clears
+  `MISSING POT` and unlocks HD/4K on normal videos.
+- Local `cookie.txt` has mode 600 and auth-cookie names (`LOGIN_INFO`,
+  `SAPISID`, `SID`, `__Secure-3PAPISID`); `--check` fetches restricted-target
+  metadata. Account is not age-verified; per user requirement, do not pursue
+  account age-verification.
+- REA previously inventoried the SABR binary as a PyInstaller image with
+  Python 3.14; evidence summary
   `ev_da124340e49c7bbdfa10c1f70549eb2401ee8d45fae77172b19aa4575471ee5d`.
-  Relevant SABR status semantics were also checked against the fork source.
-- With the plugin active, yt-dlp may list formats that the media server later
-  rejects. The wrapper's lower-quality retry completed for `kCQYoDVJlS8`;
-  this behavior is only established for that target/session.
-- `ytdl.py` stages a private temp copy of the jar per run so yt-dlp can
-  never rewrite the master `cookie.txt`.
-- Memory bank lives in `memory/`. A fresh local Git repository was initialized
-  on 2026-12-20 because the supplied checkout had no Git metadata; prior
-  history was not available to restore.
+- `ytdl.py` stages a private temp copy of the jar per run so yt-dlp can never
+  rewrite the master `cookie.txt`.
+- Memory bank lives in `memory/`. Fresh local Git repository initialized
+  2026-12-20 because the supplied checkout had no Git metadata.
 
 ## Incident 2026-12-18: cookie jar lost session
 
@@ -77,21 +85,28 @@ parallel.
 - `--js-runtimes node` is mandatory: without it yt-dlp cannot solve the player
   JS challenge and even normal videos fail with "Requested format is not
   available".
-- For `kCQYoDVJlS8`, the known successful fallback is format `18` (360p);
-  client and video behavior varies, so this is not a general age-gate limit.
-  Some clients reject the video while others list higher formats whose fetches
-  still fail.
+- For `kCQYoDVJlS8`, the preferred HD recovery is SABR via `yt-dlp-sabr`
+  (`formats=duplicate` + `-S proto:sabr`); format `18` (360p, `web_embedded`)
+  remains the last-resort fallback. Client/video behavior varies.
+- SABR branch behavior: `-F` with `formats=duplicate` shows `sabr` protocol
+  duplicates; without it the same formats show only `https`. `-S proto:sabr`
+  sorts the SABR duplicates first. `yt-dlp-sabr` is 2026.12.13.183948;
+  system `yt-dlp` is 2026.12.18.232715 and has no SABR support.
 - `web_creator` + `formats=missing_pot` lists up to 1440p60 on
-  `kCQYoDVJlS8`; the provider clears `MISSING POT`, but media fetches still
-  return HTTP 403 for the tested formats. Without a token the formats are
-  flagged `MISSING POT` and also fail.
-- With the PO token provider active, `mweb` and `tv` also list up to 1440p on
-  the age-gated video (same 403 on fetch); on a normal video `mweb` returned
-  only 360p while `web_creator` returned up to 4K20 and downloaded 1080p.
-- `--download-sections` is not the cause of the 403: full DASH format `160`
-  fetch also 403s.
-- A lower-quality retry completed at 640x360 for `kCQYoDVJlS8`; do not
-  generalize that result to other videos or account access.
+  `kCQYoDVJlS8`; without a token formats are flagged `MISSING POT`. With the
+  bgutil token formats are selectable; earlier fetches 403'd, while on
+  2026-12-21 SABR and primary HTTPS both completed full downloads.
+- `mweb` and `tv` also list up to 1440p on the age-gated video; on a normal
+  video `mweb` returned only 360p while `web_creator` returned up to 4K20 and
+  downloaded 1080p.
+- Earlier on 2026-12-21, `--download-sections` was not the cause of the 403:
+  full DASH format `160` fetch also 403'd (historical—later fetches completed).
+- The 360p retry completed at 640x360 for `kCQYoDVJlS8`; it is now the last
+  resort after primary and SABR attempts, not the target ceiling.
+- The SABR fork source defines status values `OK=1`, `ATTESTATION_PENDING=2`,
+  `ATTESTATION_REQUIRED=3`; the processor maps PENDING to pending PO-token and
+  REQUIRED to invalid/missing token. On 2026-12-21 the same setup got `sps:OK`
+  immediately, so earlier PENDING/REQUIRED was not permanent for this video.
 - Multi-language audio format IDs are suffixed (`140-0` en, `140-1` tr), so
   `-f "135+140"` fails; use `135+140-1` or `135+bestaudio`.
 - PO token provider spawns `node ~/bgutil-ytdlp-pot-provider/server/build/generate_once.js`
@@ -111,6 +126,9 @@ parallel.
 
 - `~/.config/yt-dlp/plugins/bgutil-ytdlp-pot-provider.zip` — PO token provider plugin
 - `~/bgutil-ytdlp-pot-provider/` — provider source (checked out at tag 2.0.2)
+- `~/.local/bin/yt-dlp-sabr` — SABR branch build 2026.12.13.183948 (SHA-256
+  `6e1b0ee8dff4b28810e54065254f4a0bbbdf364bc064c9d68b5f40f5bfc887f9`);
+  used only for the SABR HD retry, overridable with `$YTDLP_SABR`
 
 ## Commands
 
