@@ -1,11 +1,12 @@
-# secrets — never commit
+# Secrets and private session data
 cookie.txt
+cookies.txt
 *.cookies
 *.cookie
 *.netscape
 session-*.md
 
-# local downloads / outputs
+# Local downloads and media
 downloads/
 *.mp4
 *.mkv
@@ -13,7 +14,20 @@ downloads/
 *.mp3
 *.m4a
 *.part
+*.ytdl
 
-# python
+# Python
 __pycache__/
-*.pyc
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local scratch
+.yt-pi-tmp/
+.tmp-test/

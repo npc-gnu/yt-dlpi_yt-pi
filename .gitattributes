@@ -1,0 +1,19 @@
+* text=auto eol=lf
+
+*.py text diff=python
+*.md text
+*.toml text
+*.txt text
+*.yml text
+*.yaml text
+LICENSE text
+LICENSE-DOCS text
+
+*.mp4 binary
+*.mkv binary
+*.webm binary
+*.mp3 binary
+*.m4a binary
+*.png binary
+*.jpg binary
+*.jpeg binary

@@ -1,20 +1,25 @@
+<!-- SPDX-License-Identifier: GFDL-1.3-or-later -->
+
 # MEMORY — ytdl (no-to-privacy-attacks)
 
 Living summary of this project. Read this first in a new session.
 
 ## What this is
 
-`ytdl.py` — a stdlib-only wrapper around the `yt-dlp` binary that downloads
-YouTube videos using the user's own signed-in Netscape cookie jar
+`src/ytdl.py` — a stdlib-only CLI wrapper around the `yt-dlp` binary that
+downloads YouTube videos using the user's own signed-in Netscape cookie jar
 (`cookie.txt`). What a session can access is controlled by YouTube and can
 vary by video.
 
 ## Current state (2026-12-21)
 
-- `ytdl.py` works: `--check`, `--dry-run`, download, `--archive`, `--audio-only`,
-  `--ytdlp-arg` passthrough. Media recovery chain: primary system `yt-dlp` →
-  SABR HD retry on rejection → embedded format 18 (360p) fallback.
-- `kCQYoDVJlS8` (`age_limit=18`, "İNCELEME: GTA IV", 39:10) now completes at HD
+- Version `0.2.0`, packaged with `pyproject.toml` (`src/` layout), unit tests
+  in `tests/`, and CI workflow in `.github/workflows/ci.yml`.
+- `ytdl.py` works: `--check`, `--dry-run`, `--version`, download, `--archive`,
+  `--audio-only`, `--ytdlp-arg` passthrough. Media recovery chain: primary
+  system `yt-dlp` → SABR HD retry on rejection → embedded format 18 (360p)
+  fallback.
+- `kCQYoDVJlS8` (`age_limit=18`, "İNCELEME: GTA IV", 39:10) completes at HD
   through `ytdl.py` with the non-age-verified account:
   - 2026-12-21 full 720p wrapper run (`-f 'bv*[height<=720]+ba'`):
     1280x720 AV1 60fps + Opus, duration 2349.914 s, 367,577,778 bytes, rc=0.
@@ -44,9 +49,8 @@ vary by video.
   SABR showed `ATTESTATION_PENDING` at 20.333/41.200/59.900 s and stalled,
   and a UMP response at 60,000 ms returned enum 3 (`ATTESTATION_REQUIRED`).
   That was temporal/server-side variation, not permanent. A `datasyncId`-bound
-  token (`100283490314360973916||`, 140-char) also passed SABR past 78 s, but
-  the normal video-ID-bound plugin token worked, so session binding was not
-  required.
+  token also passed SABR past 78 s, and the normal video-ID-bound plugin token
+  worked, so session binding was not required.
 - Earlier same-day findings (historical): `web_creator`/`mweb`/`tv` listed up
   to 1440p60 but HTTPS fetches returned HTTP 403 after a short prefix;
   `--download-sections` was not the cause; format 18 via `web_embedded` gave
@@ -64,8 +68,12 @@ vary by video.
   `ev_da124340e49c7bbdfa10c1f70549eb2401ee8d45fae77172b19aa4575471ee5d`.
 - `ytdl.py` stages a private temp copy of the jar per run so yt-dlp can never
   rewrite the master `cookie.txt`.
-- Memory bank lives in `memory/`. Fresh local Git repository initialized
-  2026-12-20 because the supplied checkout had no Git metadata.
+- Repository layout and licensing cleaned up for publication:
+  `src/ytdl.py`, `tests/test_ytdl.py`, `docs/memory/`, `LICENSE` (AGPL-3.0+),
+  `LICENSE-DOCS` (GFDL-1.3+), `SECURITY.md`, `README.md`. No commits made yet
+  after the cleanup. `yt-x` working tree is ignored for now and not tracked.
+- Fresh local Git repository initialized 2026-12-20 because the supplied
+  checkout had no Git metadata.
 
 ## Incident 2026-12-18: cookie jar lost session
 
@@ -112,15 +120,20 @@ parallel.
 - PO token provider spawns `node ~/bgutil-ytdlp-pot-provider/server/build/generate_once.js`
   per video (script mode); token cached in memory for the process.
 - `video kCQYoDVJlS8` = "İNCELEME: GTA IV", 39:10, age_limit=18.
-- yt-dlp **rewrites `cookie.txt` in place** after requests (normal). File is
-  chmod 600; `ytdl.py` enforces this.
+- yt-dlp **rewrites the `--cookies` file it is given** after requests; file is
+  chmod 600. `ytdl.py` enforces mode 600 on the master and only hands yt-dlp a
+  staged copy.
 
 ## Layout
 
-- `ytdl.py` — the wrapper (CLI entrypoint).
-- `README.md` — user-facing docs.
-- `memory/` — this bank.
-- `cookie.txt` — secret session jar, gitignored.
+- `src/ytdl.py` — the wrapper (CLI entrypoint; AGPL-3.0-or-later).
+- `tests/test_ytdl.py` — stdlib unit tests (AGPL-3.0-or-later).
+- `README.md`, `SECURITY.md`, `AGENTS.md` — documentation (GFDL-1.3+).
+- `docs/memory/` — this bank (GFDL-1.3+).
+- `LICENSE` — GNU AGPL v3 text (software).
+- `LICENSE-DOCS` — GNU FDL v1.3 text (documentation and memory bank).
+- `pyproject.toml`, `.github/workflows/ci.yml` — packaging and CI.
+- `cookie.txt` — secret session jar, gitignored, never committed.
 
 ## External setup (user-level, outside repo)
 
@@ -133,7 +146,8 @@ parallel.
 ## Commands
 
 ```bash
-./ytdl.py --check URL
-./ytdl.py --dry-run URL
-./ytdl.py -P downloads URL
+./src/ytdl.py --check URL
+./src/ytdl.py --dry-run URL
+./src/ytdl.py -P downloads URL
+python3 -m unittest discover -s tests -v
 ```

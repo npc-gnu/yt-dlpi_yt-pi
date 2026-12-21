@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 ytdl contributors
 """
 ytdl — authenticated YouTube downloader built on yt-dlp.
 
 Why this wrapper exists
 -----------------------
-Two things routinely break yt-dlp on a modern YouTube:
+Three things routinely break yt-dlp on a modern YouTube:
 
 1. The player challenges need a JavaScript runtime. Without one, even a
    normal video fails with "Requested format is not available". This script
@@ -35,6 +37,7 @@ from pathlib import Path
 
 AUTH_COOKIES = {"SID", "SAPISID", "__Secure-3PAPISID", "LOGIN_INFO"}
 DEFAULT_FORMAT = "bv*+ba/b"
+__version__ = "0.2.0"
 
 
 def die(msg: str, code: int = 1) -> "NoReturn":
@@ -79,7 +82,11 @@ def cookie_names(path: Path) -> set[str]:
     except OSError as exc:
         die(f"cannot read cookie file: {exc}")
     for line in text.splitlines():
-        if not line or line.startswith("#"):
+        if not line:
+            continue
+        if line.startswith("#HttpOnly_"):
+            line = line[len("#HttpOnly_") :]
+        elif line.startswith("#"):
             continue
         parts = line.split("\t")
         if len(parts) >= 7:
@@ -267,6 +274,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--restrict-filenames", action="store_true")
     p.add_argument("--check", action="store_true", help="validate cookies and probe URLs")
     p.add_argument("--dry-run", action="store_true", help="simulate, do not write files")
+    p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     p.add_argument(
         "--ytdlp-arg",
         action="append",

@@ -1,3 +1,5 @@
+<!-- SPDX-License-Identifier: GFDL-1.3-or-later -->
+
 # Roadmap
 
 ## Done
@@ -25,9 +27,13 @@
       sequential full default-format 2560×1440 AV1/Opus runs (39:10,
       1,557,820,397 bytes each, `rc=0`), plus a forced-403 test of the SABR
       retry stage (854×480, full duration, `rc=0`).
+- [x] Production repository cleanup: clean `src/`/`tests/`/`docs/memory/`
+      layout, `pyproject.toml`, CI workflow, `.gitignore`, `.gitattributes`,
+      README, security policy, AGPL-3.0-or-later software license,
+      GFDL-1.3-or-later documentation/memory license, and unit tests.
+      (See ADR-011.)
 
 ## Next (optional)
-- [ ] Smoke test script (simulate only, no downloads).
 - [ ] Optional: `--cookies-from-browser` passthrough.
 - [ ] Optional: note in `--help` that normal (non-age-gated) videos already
       get best quality via the default yt-dlp client path.
