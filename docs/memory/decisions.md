@@ -4,7 +4,7 @@
 
 ## ADR-001 — Thin wrapper over yt-dlp, no custom network code
 Status: accepted
-`ytdl.py` only shells out to `yt-dlp`. No own HTTP, no token forging, no
+`yt_dlpi.py` only shells out to `yt-dlp`. No own HTTP, no token forging, no
 patched player. Keeps the tool auditable and lets yt-dlp handle protocol
 changes.
 
@@ -16,7 +16,7 @@ hardcodes the flag so callers cannot forget it.
 ## ADR-003 — Cookie jar is secret, mode 600, gitignored
 Status: accepted
 A Netscape jar containing `SID`/`SAPISID` is session-equivalent to a password.
-`ytdl.py` tightens perms to 600 before running. `cookie.txt` plus common
+`yt_dlpi.py` tightens perms to 600 before running. `cookie.txt` plus common
 cookie/video/python artefacts are in `.gitignore`.
 
 ## ADR-004 — Accept 360p fallback for age-gated content; pursue PO token for HD
@@ -36,7 +36,7 @@ agent sessions to read it first. (Initially at `memory/`; moved to
 ## ADR-006 — Stage a private temp copy of the cookie jar per run
 Status: accepted (2026-12-18)
 yt-dlp writes the `--cookies` file back. Two concurrent runs on the shared
-`cookie.txt` raced and dropped the session cookies. `ytdl.py` copies the jar
+`cookie.txt` raced and dropped the session cookies. `yt_dlpi.py` copies the jar
 to a 600 temp file, passes that to yt-dlp, and deletes it afterwards. The
 master jar is never mutated. Always serialize yt-dlp runs.
 
@@ -63,7 +63,7 @@ age-verification process.
 ## ADR-009 — Lower-quality retry after media rejection
 Status: accepted (2026-12-18)
 With the bgutil plugin active, yt-dlp's default format selection lists HD
-streams and picks one, which 403s on age-gated videos. `ytdl.py` runs the
+streams and picks one, which 403s on age-gated videos. `yt_dlpi.py` runs the
 primary command; if stderr looks like a media rejection (403 / forbidden /
 age / ffmpeg code 8), it retries. This is no longer the only retry; SABR is
 attempted first (ADR-010).
@@ -74,7 +74,7 @@ The regular HTTPS formats for age-gated videos can list HD yet reject media
 fetches with HTTP 403. A SABR-capable yt-dlp build (bashonly/yt-dlp `sabr`
 branch release 2026.12.13.183948, standalone binary installed user-level at
 `~/.local/bin/yt-dlp-sabr`) exposes duplicate streaming-protocol formats via
-`youtube:formats=duplicate`; `-S proto:sabr` prefers them. `ytdl.py` keeps
+`youtube:formats=duplicate`; `-S proto:sabr` prefers them. `yt_dlpi.py` keeps
 the system `yt-dlp` as the primary path, then on media rejection retries with
 `yt-dlp-sabr`, `youtube:player_client=web_creator;formats=duplicate`, and
 `-S proto:sabr`, preserving the user's format selector. If SABR is
@@ -88,7 +88,8 @@ Status: accepted (2026-12-21)
 Structure the public repository for GitHub with a clean layout: `src/`
 (module), `tests/` (stdlib unittest suite), `docs/memory/` (engineering
 memory bank), root `README.md`, `SECURITY.md`, `pyproject.toml`,
-`.github/workflows/ci.yml`, `.gitignore`, `.gitattributes`.
+`.github/workflows/ci.yml` (later removed by ADR-013), `.gitignore`,
+`.gitattributes`.
 License split: software (`src/`, `tests/`, packaging) under
 AGPL-3.0-or-later (`LICENSE`); documentation and memory bank (`README.md`,
 `SECURITY.md`, `AGENTS.md`, `docs/`) under GFDL-1.3-or-later
@@ -102,7 +103,7 @@ manual downloads or age verification. Fork yt-x 0.8.7 (`src/yt-pi`,
 MIT upstream notice preserved in `LICENSES/yt-x-MIT.txt`) and move every
 yt-dlp invocation into `src/ytpi.py` subcommands: `yt-dlp` (sanitized
 passthrough for metadata/search/subtitles), `download` (same primary → SABR
-HD → embedded 360p chain as `ytdl.py`), and `play` (direct stream resolution
+HD → embedded 360p chain as `yt_dlpi.py`), and `play` (direct stream resolution
 with HTTP Range preflight, SABR/embedded buffered to private temp files,
 player command construction). Benefits: staged private cookie copies,
 mandatory `--js-runtimes node`, no concurrent jar access, one auditable
@@ -111,3 +112,15 @@ mpv (`--audio-file=`) or vlc (`--input-slave=`). mpv always gets `--no-ytdl`
 so its `ytdl_hook` does not retry googlevideo URLs without cookies (HTTP 403).
 Upstream self-update is disabled; all `YT_X_*` env vars are `YT_PI_*`, default
 cookie file is `cookie.txt` with `YT_PI_COOKIES` override.
+
+## ADR-013 — Rename downloader to yt-dlpi; no GitHub CI/CD workflows
+Status: accepted (2026-12-22)
+The downloader's old name `ytdl` was easily confused with `yt-dlp` and with
+the separate `yt-pi` TUI. Rename the project and CLI to `yt-dlpi`
+(`src/ytdl.py` → `src/yt_dlpi.py`, console script `yt-dlpi`, `prog`/messages
+`yt-dlpi`, temp prefix `yt-dlpi-cookies-`), while keeping `yt-pi` and its
+`src/ytpi.py` helper unchanged. Version aligned to `0.4.0` in
+`pyproject.toml` and `yt_dlpi.__version__`. Per user request, remove GitHub
+CI/CD workflows (`.github/workflows/ci.yml` and the `.github/` tree) and rely
+on documented local compile/tests (`py_compile`, `sh -n`, `unittest`). Prior
+ADR-011 references to CI are superseded by this decision.

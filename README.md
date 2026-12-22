@@ -1,14 +1,14 @@
 <!-- SPDX-License-Identifier: GFDL-1.3-or-later -->
 
-# ytdl / yt-pi
+# yt-dlpi / yt-pi
 
 Two small tools for authenticated YouTube access with your own signed-in
 account session, including age-restricted videos your account is authorized to
 view:
 
-- **`ytdl`** — an auditable, stdlib-only command-line wrapper around
+- **`yt-dlpi`** — an auditable, stdlib-only command-line wrapper around
   [`yt-dlp`](https://github.com/yt-dlp/yt-dlp) for downloading
-  (`src/ytdl.py`).
+  (`src/yt_dlpi.py`).
 - **`yt-pi`** — a terminal browser, launcher, and player forked from
   MIT-licensed [`yt-x`](https://github.com/Benexl/yt-x) 0.8.7 (`src/yt-pi`),
   with a Python helper (`src/ytpi.py`) that adds staged-cookie authentication
@@ -24,7 +24,7 @@ afterwards.
 > your own risk and only access content you are authorized to view. See
 > [Security](#security).
 
-## ytdl features
+## yt-dlpi features
 
 - **Authenticated downloads** using your own Netscape-format cookie jar.
 - **Safe cookie handling** — the master jar is never passed to `yt-dlp`; every
@@ -64,14 +64,14 @@ bundle or modify them.
 Clone the repository and either run the script directly:
 
 ```bash
-./src/ytdl.py --help
+./src/yt_dlpi.py --help
 ```
 
 or install it as a local command with pip:
 
 ```bash
 python3 -m pip install --user .
-ytdl --help
+yt-dlpi --help
 ```
 
 Using `pipx` is also supported:
@@ -80,8 +80,8 @@ Using `pipx` is also supported:
 pipx install .
 ```
 
-`pip install .` installs the Python modules `ytdl` and `ytpi` (with matching
-console scripts). The `yt-pi` TUI is a POSIX shell script that expects
+`pip install .` installs the Python modules `yt_dlpi` and `ytpi`
+(console scripts `yt-dlpi` and `ytpi`). The `yt-pi` TUI is a POSIX shell script that expects
 `ytpi.py` in the same directory, so run it from the checkout or symlink it:
 
 ```bash
@@ -93,12 +93,12 @@ ln -s "$PWD/src/yt-pi" ~/.local/bin/yt-pi
 # if copying instead of symlinking, copy BOTH files into the same directory
 ```
 
-## ytdl quick start
+## yt-dlpi quick start
 
 1. **Export your cookies.** Sign in to YouTube in your browser and export the
    site's cookies in Netscape format (for example with a cookie-export
    browser extension). Save the file as `cookie.txt` in the directory where
-   you run `ytdl`, or pass its path with `--cookies`.
+   you run `yt-dlpi`, or pass its path with `--cookies`.
 
    ```bash
    chmod 600 cookie.txt
@@ -110,28 +110,28 @@ ln -s "$PWD/src/yt-pi" ~/.local/bin/yt-pi
 2. **Validate the jar and probe a URL:**
 
    ```bash
-   ./src/ytdl.py --check "https://www.youtube.com/watch?v=VIDEO_ID"
+   ./src/yt_dlpi.py --check "https://www.youtube.com/watch?v=VIDEO_ID"
    ```
 
 3. **Simulate a download without writing files:**
 
    ```bash
-   ./src/ytdl.py --dry-run "https://www.youtube.com/watch?v=VIDEO_ID"
+   ./src/yt_dlpi.py --dry-run "https://www.youtube.com/watch?v=VIDEO_ID"
    ```
 
 4. **Download:**
 
    ```bash
-   ./src/ytdl.py "https://www.youtube.com/watch?v=VIDEO_ID"
+   ./src/yt_dlpi.py "https://www.youtube.com/watch?v=VIDEO_ID"
    ```
 
    The default output is `%(title)s [%(id)s].%(ext)s` in the current
    directory.
 
-## ytdl usage
+## yt-dlpi usage
 
 ```text
-ytdl [OPTIONS] [URL ...]
+yt-dlpi [OPTIONS] [URL ...]
 ```
 
 | Option | Description |
@@ -155,19 +155,19 @@ ytdl [OPTIONS] [URL ...]
 
 ```bash
 # Download into a directory, skipping previously downloaded IDs
-./src/ytdl.py -P downloads --archive downloads/.archive.txt URL1 URL2
+./src/yt_dlpi.py -P downloads --archive downloads/.archive.txt URL1 URL2
 
 # Cap quality at 720p
-./src/ytdl.py -f 'bv*[height<=720]+ba/b' URL
+./src/yt_dlpi.py -f 'bv*[height<=720]+ba/b' URL
 
 # Audio only
-./src/ytdl.py --audio-only URL
+./src/yt_dlpi.py --audio-only URL
 
 # Pass extra yt-dlp flags (use the = form for values starting with -)
-./src/ytdl.py --ytdlp-arg=--download-sections --ytdlp-arg='*0-10' URL
+./src/yt_dlpi.py --ytdlp-arg=--download-sections --ytdlp-arg='*0-10' URL
 ```
 
-When installed with pip, replace `./src/ytdl.py` with `ytdl`.
+When installed with pip, replace `./src/yt_dlpi.py` with `yt-dlpi`.
 
 ## yt-pi
 
@@ -203,7 +203,7 @@ operation calls `src/ytpi.py`, which:
 3. passes `--js-runtimes node` and strips user options that could bypass the
    staged cookies or Node runtime;
 4. resolves download/playback sources through the same recovery chain used by
-   `ytdl`:
+   `yt-dlpi`:
 
    - **Primary:** direct HTTPS stream resolution (`bv*+ba/b`, or `ba/b` for
      listen mode), with a small HTTP Range preflight for playback to catch
@@ -226,7 +226,7 @@ The shell fork keeps the upstream MIT attribution at the end of `src/yt-pi`
 and in `LICENSES/yt-x-MIT.txt`. Upstream self-update logic is disabled; update
 the repository checkout (or reinstall) instead.
 
-## How ytdl works
+## How yt-dlpi works
 
 ### 1. Cookie jar staging
 
@@ -234,7 +234,7 @@ the repository checkout (or reinstall) instead.
 `cookie.txt` directly is risky: concurrent runs can race and truncate the jar,
 silently losing your session cookies.
 
-For every run, `ytdl.py`:
+For every run, `yt_dlpi.py`:
 
 1. checks that the master jar exists and rejects/tightens insecure permissions
    (it must not be group- or world-readable; it is forced to `600` when
@@ -254,7 +254,7 @@ runtime, YouTube's player challenges fail and even ordinary videos report
 ### 3. Rejection recovery
 
 Some age-gated videos list HD formats but reject media fetches with HTTP 403
-after a short prefix. `ytdl.py` inspects failed stderr and, when it looks like a
+after a short prefix. `yt_dlpi.py` inspects failed stderr and, when it looks like a
 media rejection (`403`, `forbidden`, age restriction, or an ffmpeg failure),
 retries automatically:
 
@@ -287,7 +287,7 @@ behavior at the time; behavior can vary over time and between videos. See
   `.gitignore`.
 - The wrapper passes your cookies only to `yt-dlp` (through a staged copy).
   It never prints cookie contents.
-- Do not run multiple `yt-dlp` processes against the same master jar. `ytdl.py`
+- Do not run multiple `yt-dlp` processes against the same master jar. `yt_dlpi.py`
   stages copies so concurrent wrapper runs do not corrupt the master, but avoid
   running `yt-dlp --cookies cookie.txt` directly.
 - If your session stops working, re-export cookies from a browser that is
@@ -321,15 +321,14 @@ behavior at the time; behavior can vary over time and between videos. See
 │   └── yt-x-MIT.txt        # upstream MIT notice for the yt-pi fork
 ├── pyproject.toml
 ├── src/
-│   ├── ytdl.py             # download wrapper
+│   ├── yt_dlpi.py           # download wrapper (yt-dlpi)
 │   ├── ytpi.py             # yt-pi helper (cookies, fallbacks, playback)
 │   └── yt-pi               # POSIX sh TUI fork of yt-x 0.8.7
 ├── tests/
-│   ├── test_ytdl.py
+│   ├── test_yt_dlpi.py
 │   └── test_ytpi.py
 ├── docs/
 │   └── memory/             # engineering memory bank (GFDL)
-├── .github/workflows/ci.yml
 ├── .gitignore
 └── .gitattributes
 ```
@@ -343,9 +342,12 @@ python3 -m unittest discover -s tests -v
 Compile-check the scripts and syntax-check the shell fork:
 
 ```bash
-python3 -m py_compile src/ytdl.py src/ytpi.py
+python3 -m py_compile src/yt_dlpi.py src/ytpi.py
 sh -n src/yt-pi
 ```
+
+No GitHub CI/CD workflows are included; run these checks locally before
+pushing changes.
 
 The engineering memory bank starts at
 [`docs/memory/MEMORY.md`](docs/memory/MEMORY.md).

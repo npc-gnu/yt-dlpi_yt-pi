@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: GFDL-1.3-or-later -->
 
-# MEMORY — ytdl (no-to-privacy-attacks)
+# MEMORY — yt-dlpi / yt-pi (no-to-privacy-attacks)
 
 Living summary of this project. Read this first in a new session.
 
@@ -8,7 +8,7 @@ Living summary of this project. Read this first in a new session.
 
 Two tools sharing one cookie/fallback policy:
 
-- `src/ytdl.py` — a stdlib-only CLI wrapper around the `yt-dlp` binary that
+- `src/yt_dlpi.py` — a stdlib-only CLI wrapper around the `yt-dlp` binary that
   downloads YouTube videos using the user's own signed-in Netscape cookie jar
   (`cookie.txt`).
 - `src/yt-pi` + `src/ytpi.py` — a terminal browser/launcher/player forked from
@@ -20,10 +20,15 @@ What a session can access is controlled by YouTube and can vary by video.
 
 ## Current state (2026-12-22)
 
-- Version `0.3.0` (package installs both `ytdl` and `ytpi` modules/scripts),
-  packaged with `pyproject.toml` (`src/` layout), unit tests in `tests/`
-  (54 total), and CI workflow in `.github/workflows/ci.yml` (compiles both
-  modules, syntax-checks `src/yt-pi`, runs unittest suite).
+- Version `0.4.0` (project `yt-dlpi`; package installs modules `yt_dlpi` and
+  `ytpi`, console scripts `yt-dlpi` and `ytpi`), packaged with `pyproject.toml`
+  (`src/` layout), unit tests in `tests/` (54 total). No GitHub Actions/CI/CD
+  workflows are checked in; compile, shell syntax, and unit tests run locally.
+- Renamed the downloader from `ytdl` to `yt-dlpi` (`src/yt_dlpi.py`, console
+  script `yt-dlpi`, `prog=yt-dlpi`, error prefix `yt-dlpi:`, temp prefix
+  `yt-dlpi-cookies-`), aligning `__version__` and `pyproject.toml` at `0.4.0`.
+  `yt-pi` remains a separate tool and keeps its name. Removed
+  `.github/workflows/ci.yml` and the `.github/` tree per user request.
 - `src/yt-pi` fork of yt-x 0.8.7: `CLI_NAME=yt-pi`, `CLI_VERSION=0.1.0`,
   all `YT_X_*` env vars renamed `YT_PI_*`, default `CONFIG_COOKIES=cookie.txt`
   (`YT_PI_COOKIES` override), self-update disabled (`-U` prints
@@ -53,26 +58,26 @@ What a session can access is controlled by YouTube and can vary by video.
   then fell through to embedded fallback (killed by a 90s test timeout before
   completing). Earlier on 2026-12-21 SABR got `sps:OK`; behavior is
   time/server-dependent. Keep SABR buffering tests short/audio-only.
-- `ytdl.py` works: `--check`, `--dry-run`, `--version`, download, `--archive`,
+- `yt_dlpi.py` works: `--check`, `--dry-run`, `--version`, download, `--archive`,
   `--audio-only`, `--ytdlp-arg` passthrough. Media recovery chain: primary
   system `yt-dlp` → SABR HD retry on rejection → embedded format 18 (360p)
   fallback.
 - `kCQYoDVJlS8` (`age_limit=18`, "İNCELEME: GTA IV", 39:10) completes at HD
-  through `ytdl.py` with the non-age-verified account:
+  through `yt_dlpi.py` with the non-age-verified account:
   - 2026-12-21 full 720p wrapper run (`-f 'bv*[height<=720]+ba'`):
     1280x720 AV1 60fps + Opus, duration 2349.914 s, 367,577,778 bytes, rc=0.
   - 2026-12-21 two full default-format wrapper runs, sequential:
     each 2560x1440 AV1 60fps + Opus, duration 2349.914 s, 1,557,820,397 bytes,
     rc=0.
   - 2026-12-21 forced-rejection test (fake `yt-dlp` returning HTTP 403):
-    wrapper logged `ytdl: primary stream rejected (age gate / 403); retrying
+    wrapper logged `yt-dlpi: primary stream rejected (age gate / 403); retrying
     via SABR HD`; the `yt-dlp-sabr` retry completed the full video with
     `-f 'bv*[height<=480]+ba'` at 854x480 AV1 30fps + Opus, duration
     2349.914 s, 158,569,834 bytes, rc=0.
 - SABR-capable build: `bashonly/yt-dlp` `sabr` branch standalone binary
   2026.12.13.183948 installed at `~/.local/bin/yt-dlp-sabr` (SHA-256
   `6e1b0ee8dff4b28810e54065254f4a0bbbdf364bc064c9d68b5f40f5bfc887f9`).
-  `ytdl.py` finds it via `$YTDLP_SABR` or `yt-dlp-sabr` on PATH.
+  `yt_dlpi.py` finds it via `$YTDLP_SABR` or `yt-dlp-sabr` on PATH.
   `/usr/local/bin/yt-dlp` (2026.12.18.232715, no SABR support) stays primary,
   so normal-video behavior is unchanged.
 - SABR retry passes `-S proto:sabr` and extractor args
@@ -104,16 +109,18 @@ What a session can access is controlled by YouTube and can vary by video.
 - REA previously inventoried the SABR binary as a PyInstaller image with
   Python 3.14; evidence summary
   `ev_da124340e49c7bbdfa10c1f70549eb2401ee8d45fae77172b19aa4575471ee5d`.
-- `ytdl.py` stages a private temp copy of the jar per run so yt-dlp can never
+- `yt_dlpi.py` stages a private temp copy of the jar per run so yt-dlp can never
   rewrite the master `cookie.txt`.
 - Repository layout and licensing cleaned up for publication:
-  `src/ytdl.py`, `src/yt-pi`, `src/ytpi.py`, `tests/`, `docs/memory/`,
+  `src/yt_dlpi.py`, `src/yt-pi`, `src/ytpi.py`, `tests/`, `docs/memory/`,
   `LICENSE` (AGPL-3.0+), `LICENSE-DOCS` (GFDL-1.3+), `LICENSES/yt-x-MIT.txt`,
   `SECURITY.md`, `README.md`. `yt-x` working tree is ignored and not tracked;
   `src/yt-pi` is the tracked fork.
 - Local commits through 2026-12-22: `ee4614f` (layout/licensing), `fca2fed`
   (README), `ffa040f` (yt-pi fork + helper + tests), `8e550c8` (`--no-ytdl`
-  fix), plus docs/packaging/memory update commit. Not pushed to `origin`.
+  fix), `0b67302` (docs/packaging/memory), and the yt-dlpi rename /
+  GitHub-readiness commit. Pushed to `origin/main` (`npc-gnu/FUCK-YOUR-AGE-VERIFICATION-BS-`)
+  on 2026-12-22.
 - Fresh local Git repository initialized 2026-12-20 because the supplied
   checkout had no Git metadata.
 
@@ -123,7 +130,7 @@ Running two `yt-dlp --cookies cookie.txt` processes concurrently (probes +
 parallel client tests) made them race on saving the shared jar. `SID`,
 `SAPISID`, `LOGIN_INFO` etc. disappeared; only `__Secure-3PAPISID` and
 friends remain and `/account` now redirects to Google sign-in. Fix: re-export
-`cookie.txt` from the browser. Prevention: `stage_cookies()` in `ytdl.py`;
+`cookie.txt` from the browser. Prevention: `stage_cookies()` in `yt_dlpi.py`;
 never invoke yt-dlp with `--cookies cookie.txt` directly, never run two in
 parallel.
 
@@ -163,24 +170,26 @@ parallel.
   per video (script mode); token cached in memory for the process.
 - `video kCQYoDVJlS8` = "İNCELEME: GTA IV", 39:10, age_limit=18.
 - yt-dlp **rewrites the `--cookies` file it is given** after requests; file is
-  chmod 600. `ytdl.py` enforces mode 600 on the master and only hands yt-dlp a
+  chmod 600. `yt_dlpi.py` enforces mode 600 on the master and only hands yt-dlp a
   staged copy.
 
 ## Layout
 
-- `src/ytdl.py` — the wrapper (CLI entrypoint; AGPL-3.0-or-later).
+- `src/yt_dlpi.py` — downloader CLI, console script `yt-dlpi`
+  (AGPL-3.0-or-later).
 - `src/ytpi.py` — yt-pi helper (staged cookies, fallbacks, playback;
   AGPL-3.0-or-later).
 - `src/yt-pi` — POSIX sh TUI fork of yt-x 0.8.7 (AGPL-3.0-or-later, MIT
   upstream notice preserved).
-- `tests/test_ytdl.py`, `tests/test_ytpi.py` — stdlib unit tests
+- `tests/test_yt_dlpi.py`, `tests/test_ytpi.py` — stdlib unit tests
   (AGPL-3.0-or-later).
 - `LICENSES/yt-x-MIT.txt` — upstream yt-x MIT license.
 - `README.md`, `SECURITY.md`, `AGENTS.md` — documentation (GFDL-1.3+).
 - `docs/memory/` — this bank (GFDL-1.3+).
 - `LICENSE` — GNU AGPL v3 text (software).
 - `LICENSE-DOCS` — GNU FDL v1.3 text (documentation and memory bank).
-- `pyproject.toml`, `.github/workflows/ci.yml` — packaging and CI.
+- `pyproject.toml` — packaging and console scripts (no CI/CD workflows;
+  `.github/` removed).
 - `cookie.txt` — secret session jar, gitignored, never committed.
 - `yt-x/` — untouched upstream reference checkout, gitignored.
 
@@ -195,13 +204,13 @@ parallel.
 ## Commands
 
 ```bash
-./src/ytdl.py --check URL
-./src/ytdl.py --dry-run URL
-./src/ytdl.py -P downloads URL
+./src/yt_dlpi.py --check URL
+./src/yt_dlpi.py --dry-run URL
+./src/yt_dlpi.py -P downloads URL
 ./src/yt-pi --help
 ./src/yt-pi --version
 YT_PI_COOKIES="$PWD/cookie.txt" ./src/yt-pi
 python3 -m unittest discover -s tests -v
-python3 -m py_compile src/ytdl.py src/ytpi.py
+python3 -m py_compile src/yt_dlpi.py src/ytpi.py
 sh -n src/yt-pi
 ```

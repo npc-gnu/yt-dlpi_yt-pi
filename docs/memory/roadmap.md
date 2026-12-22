@@ -3,7 +3,7 @@
 # Roadmap
 
 ## Done
-- [x] `ytdl.py` wrapper (cookies staged to temp copy, `--js-runtimes node`).
+- [x] `yt_dlpi.py` wrapper (cookies staged to temp copy, `--js-runtimes node`).
 - [x] Memory bank.
 - [x] PO token provider (bgutil 2.0.2, script-node) installed and working.
 - [x] For `kCQYoDVJlS8`, higher-format fetches returned 403 even with a PO
@@ -23,24 +23,29 @@
       (`~/.local/bin/yt-dlp-sabr`, bashonly sabr branch 2026.12.13.183948)
       before the embedded 360p fallback. (See ADR-010.)
 - [x] Verified full >360p downloads of the age-gated target `kCQYoDVJlS8`
-      through `ytdl.py` without age verification: full 720p run, then two
+      through `yt_dlpi.py` without age verification: full 720p run, then two
       sequential full default-format 2560×1440 AV1/Opus runs (39:10,
       1,557,820,397 bytes each, `rc=0`), plus a forced-403 test of the SABR
       retry stage (854×480, full duration, `rc=0`).
 - [x] Production repository cleanup: clean `src/`/`tests/`/`docs/memory/`
-      layout, `pyproject.toml`, CI workflow, `.gitignore`, `.gitattributes`,
-      README, security policy, AGPL-3.0-or-later software license,
+      layout, `pyproject.toml`, `.gitignore`, `.gitattributes`, README,
+      security policy, AGPL-3.0-or-later software license,
       GFDL-1.3-or-later documentation/memory license, and unit tests.
-      (See ADR-011.)
+      (See ADR-011; the CI workflow added then was later removed by ADR-013.)
 - [x] `yt-pi` TUI fork of yt-x 0.8.7 with `src/ytpi.py` helper: staged
       cookies, `--js-runtimes node`, primary → SABR HD → embedded 360p
       recovery for download and play, mpv `--no-ytdl`, listen mode, disabled
-      self-update, MIT attribution, offline tests, README/AGENTS/packaging/CI
+      self-update, MIT attribution, offline tests, README/AGENTS/packaging
       updates. Live-verified play (target, listen, embedded, control),
       download (control), search metadata. (See ADR-012.)
 - [x] Diagnosed and fixed mpv exit 2 on primary playback: mpv's `ytdl_hook`
       was rerunning yt-dlp on resolved googlevideo URLs without cookies
       (HTTP 403); helper now passes `--no-ytdl`.
+- [x] Renamed downloader project/CLI from `ytdl` to `yt-dlpi`
+      (`src/yt_dlpi.py`, console script `yt-dlpi`, version `0.4.0`) while
+      keeping `yt-pi` distinct; removed GitHub CI/CD workflows and refreshed
+      README, AGENTS, SECURITY, and memory bank; pushed to `origin/main`.
+      (See ADR-013.)
 
 ## Next (optional)
 - [ ] Optional: `--cookies-from-browser` passthrough.
@@ -50,4 +55,3 @@
       (script-node token rejected; HTTP provider on :4416 not running) and
       document whether a persistent bgutil HTTP provider improves SABR
       reliability. Embedded 360p fallback remains the safety net.
-- [ ] Optional: push local commits to `origin/main`.

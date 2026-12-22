@@ -10,9 +10,9 @@ Quick rules:
 
 - Never commit, log, or print `cookie.txt` — it is a live session credential
   (mode 600, gitignored).
-- yt-dlp must always be invoked with `--js-runtimes node`; `src/ytdl.py`
+- yt-dlp must always be invoked with `--js-runtimes node`; `src/yt_dlpi.py`
   enforces this flag.
-- `ytdl.py` stages a private temp copy of `cookie.txt` for each run. Never
+- `yt_dlpi.py` stages a private temp copy of `cookie.txt` for each run. Never
   pass `--cookies cookie.txt` directly to yt-dlp; yt-dlp rewrites the cookie
   jar in place. Never run concurrent yt-dlp processes against the same jar.
 - `src/yt-pi` must route every yt-dlp operation through `src/ytpi.py`

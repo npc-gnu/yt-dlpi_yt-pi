@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 ytdl contributors
+# Copyright (C) 2026 yt-dlpi contributors
 """
-ytdl — authenticated YouTube downloader built on yt-dlp.
+yt-dlpi — authenticated YouTube downloader built on yt-dlp.
 
 Why this wrapper exists
 -----------------------
@@ -37,16 +37,16 @@ from pathlib import Path
 
 AUTH_COOKIES = {"SID", "SAPISID", "__Secure-3PAPISID", "LOGIN_INFO"}
 DEFAULT_FORMAT = "bv*+ba/b"
-__version__ = "0.2.0"
+__version__ = "0.4.0"
 
 
 def die(msg: str, code: int = 1) -> "NoReturn":
-    print(f"ytdl: error: {msg}", file=sys.stderr)
+    print(f"yt-dlpi: error: {msg}", file=sys.stderr)
     raise SystemExit(code)
 
 
 def note(msg: str) -> None:
-    print(f"ytdl: {msg}", file=sys.stderr)
+    print(f"yt-dlpi: {msg}", file=sys.stderr)
 
 
 def find_ytdlp() -> str:
@@ -101,7 +101,7 @@ def stage_cookies(src: Path) -> tuple[Path, tempfile.TemporaryDirectory]:
     same file can race and truncate it, silently dropping the session cookies
     (observed on 2026-12-18). The master file stays untouched.
     """
-    tmp = tempfile.TemporaryDirectory(prefix="ytdl-cookies-")
+    tmp = tempfile.TemporaryDirectory(prefix="yt-dlpi-cookies-")
     dst = Path(tmp.name) / "cookies.txt"
     try:
         shutil.copyfile(src, dst)
@@ -254,7 +254,7 @@ def cmd_download(args: argparse.Namespace) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(
-        prog="ytdl",
+        prog="yt-dlpi",
         description="Download YouTube videos using your own signed-in cookie jar.",
     )
     p.add_argument("urls", nargs="*", help="video/playlist URLs")

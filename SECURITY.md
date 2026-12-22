@@ -19,7 +19,7 @@ password for that account.
   continue if it cannot.
 - Never commit, upload, paste, or share the file. It is excluded by
   `.gitignore`.
-- `ytdl.py` never passes the master jar to yt-dlp. Each run copies it to a
+- `yt_dlpi.py` never passes the master jar to yt-dlp. Each run copies it to a
   private temporary file, passes that copy to yt-dlp, and deletes the copy when
   the process exits. The master file is never rewritten.
 - If a cookie jar may have leaked, sign out of the affected sessions from your

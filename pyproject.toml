@@ -3,14 +3,14 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "ytdl"
-version = "0.3.0"
-description = "Authenticated YouTube downloader and yt-pi browser helper with a staged cookie jar and age-gate fallbacks"
+name = "yt-dlpi"
+version = "0.4.0"
+description = "Authenticated YouTube downloader (yt-dlpi) and yt-pi browser TUI with a staged cookie jar and age-gate fallbacks"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "AGPL-3.0-or-later"
 license-files = ["LICENSE", "LICENSES/yt-x-MIT.txt"]
-authors = [{ name = "ytdl contributors" }]
+authors = [{ name = "yt-dlpi contributors" }]
 keywords = ["youtube", "yt-dlp", "downloader", "age-restricted", "cookies"]
 classifiers = [
   "Development Status :: 4 - Beta",
@@ -27,9 +27,9 @@ classifiers = [
 dependencies = []
 
 [project.scripts]
-ytdl = "ytdl:main"
+yt-dlpi = "yt_dlpi:main"
 ytpi = "ytpi:main"
 
 [tool.setuptools]
 package-dir = { "" = "src" }
-py-modules = ["ytdl", "ytpi"]
+py-modules = ["yt_dlpi", "ytpi"]
