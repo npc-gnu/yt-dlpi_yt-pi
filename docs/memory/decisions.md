@@ -94,3 +94,20 @@ AGPL-3.0-or-later (`LICENSE`); documentation and memory bank (`README.md`,
 `SECURITY.md`, `AGENTS.md`, `docs/`) under GFDL-1.3-or-later
 (`LICENSE-DOCS`). The `yt-x` working tree is excluded from tracking for now;
 no commit was made as part of this cleanup.
+
+## ADR-012 — yt-pi fork routes all yt-dlp calls through a Python helper
+Status: accepted (2026-12-22)
+Feature request: browse YouTube in a TUI and watch age-gated videos without
+manual downloads or age verification. Fork yt-x 0.8.7 (`src/yt-pi`,
+MIT upstream notice preserved in `LICENSES/yt-x-MIT.txt`) and move every
+yt-dlp invocation into `src/ytpi.py` subcommands: `yt-dlp` (sanitized
+passthrough for metadata/search/subtitles), `download` (same primary → SABR
+HD → embedded 360p chain as `ytdl.py`), and `play` (direct stream resolution
+with HTTP Range preflight, SABR/embedded buffered to private temp files,
+player command construction). Benefits: staged private cookie copies,
+mandatory `--js-runtimes node`, no concurrent jar access, one auditable
+recovery chain for both tools. Playback hands separate video/audio URLs to
+mpv (`--audio-file=`) or vlc (`--input-slave=`). mpv always gets `--no-ytdl`
+so its `ytdl_hook` does not retry googlevideo URLs without cookies (HTTP 403).
+Upstream self-update is disabled; all `YT_X_*` env vars are `YT_PI_*`, default
+cookie file is `cookie.txt` with `YT_PI_COOKIES` override.

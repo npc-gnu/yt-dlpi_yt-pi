@@ -4,12 +4,12 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ytdl"
-version = "0.2.0"
-description = "Authenticated YouTube downloader with a staged cookie jar and age-gate fallbacks"
+version = "0.3.0"
+description = "Authenticated YouTube downloader and yt-pi browser helper with a staged cookie jar and age-gate fallbacks"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "AGPL-3.0-or-later"
-license-files = ["LICENSE"]
+license-files = ["LICENSE", "LICENSES/yt-x-MIT.txt"]
 authors = [{ name = "ytdl contributors" }]
 keywords = ["youtube", "yt-dlp", "downloader", "age-restricted", "cookies"]
 classifiers = [
@@ -28,7 +28,8 @@ dependencies = []
 
 [project.scripts]
 ytdl = "ytdl:main"
+ytpi = "ytpi:main"
 
 [tool.setuptools]
 package-dir = { "" = "src" }
-py-modules = ["ytdl"]
+py-modules = ["ytdl", "ytpi"]

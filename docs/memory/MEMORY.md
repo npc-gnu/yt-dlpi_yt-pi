@@ -6,15 +6,53 @@ Living summary of this project. Read this first in a new session.
 
 ## What this is
 
-`src/ytdl.py` — a stdlib-only CLI wrapper around the `yt-dlp` binary that
-downloads YouTube videos using the user's own signed-in Netscape cookie jar
-(`cookie.txt`). What a session can access is controlled by YouTube and can
-vary by video.
+Two tools sharing one cookie/fallback policy:
 
-## Current state (2026-12-21)
+- `src/ytdl.py` — a stdlib-only CLI wrapper around the `yt-dlp` binary that
+  downloads YouTube videos using the user's own signed-in Netscape cookie jar
+  (`cookie.txt`).
+- `src/yt-pi` + `src/ytpi.py` — a terminal browser/launcher/player forked from
+  MIT-licensed yt-x 0.8.7, with all yt-dlp operations routed through the
+  Python helper (staged cookies, `--js-runtimes node`, download/play recovery
+  chain, mpv/vlc/tplay command construction).
 
-- Version `0.2.0`, packaged with `pyproject.toml` (`src/` layout), unit tests
-  in `tests/`, and CI workflow in `.github/workflows/ci.yml`.
+What a session can access is controlled by YouTube and can vary by video.
+
+## Current state (2026-12-22)
+
+- Version `0.3.0` (package installs both `ytdl` and `ytpi` modules/scripts),
+  packaged with `pyproject.toml` (`src/` layout), unit tests in `tests/`
+  (54 total), and CI workflow in `.github/workflows/ci.yml` (compiles both
+  modules, syntax-checks `src/yt-pi`, runs unittest suite).
+- `src/yt-pi` fork of yt-x 0.8.7: `CLI_NAME=yt-pi`, `CLI_VERSION=0.1.0`,
+  all `YT_X_*` env vars renamed `YT_PI_*`, default `CONFIG_COOKIES=cookie.txt`
+  (`YT_PI_COOKIES` override), self-update disabled (`-U` prints
+  `TXT_UPDATE_DISABLED`), repo URL points to project GitHub, MIT notice kept
+  in `LICENSES/yt-x-MIT.txt` and end of script. Every yt-dlp call goes through
+  `src/ytpi.py` (`yt-dlp`, `download`, `play`).
+- `src/ytpi.py` helper: tightens master jar to 600, stages a private 600 temp
+  copy per yt-dlp run, enforces `--js-runtimes node` (strips user
+  `--cookies`/`--no-js-runtimes` in passthrough), and implements the
+  primary HTTPS → SABR HD (`yt-dlp-sabr`, `-S proto:sabr`,
+  `youtube:player_client=web_creator;formats=duplicate`) → embedded 360p
+  (`-f 18`, `youtube:player_client=web_embedded`) chain for `download` and
+  `play`. `play` resolves direct URLs, runs a Range preflight, and passes
+  direct URLs to mpv (`--audio-file=`), vlc (`--input-slave=`), or buffers
+  SABR/embedded to private temp files; listen mode uses
+  `--no-video --force-window=no`. Temp dirs/cleanup run on signals too.
+- mpv must receive `--no-ytdl` from the helper: without it, mpv's
+  `ytdl_hook` runs yt-dlp on the resolved googlevideo URL as a webpage,
+  without cookies, and fails HTTP 403 (exit status 2). Fixed in commit
+  `8e550c8`; live playback verified for target video, listen mode, embedded
+  360p direct, and a normal control. Live `download` on control video and
+  `ytsearch` metadata also verified.
+- Live SABR retry observation (2026-12-22): buffered download of
+  `kCQYoDVJlS8` failed with `This stream requires a GVS PO Token to continue
+  and the one provided is invalid` (script-node provider generated a token
+  but SABR rejected it; bgutil HTTP provider on port 4416 not running),
+  then fell through to embedded fallback (killed by a 90s test timeout before
+  completing). Earlier on 2026-12-21 SABR got `sps:OK`; behavior is
+  time/server-dependent. Keep SABR buffering tests short/audio-only.
 - `ytdl.py` works: `--check`, `--dry-run`, `--version`, download, `--archive`,
   `--audio-only`, `--ytdlp-arg` passthrough. Media recovery chain: primary
   system `yt-dlp` → SABR HD retry on rejection → embedded format 18 (360p)
@@ -69,9 +107,13 @@ vary by video.
 - `ytdl.py` stages a private temp copy of the jar per run so yt-dlp can never
   rewrite the master `cookie.txt`.
 - Repository layout and licensing cleaned up for publication:
-  `src/ytdl.py`, `tests/test_ytdl.py`, `docs/memory/`, `LICENSE` (AGPL-3.0+),
-  `LICENSE-DOCS` (GFDL-1.3+), `SECURITY.md`, `README.md`. No commits made yet
-  after the cleanup. `yt-x` working tree is ignored for now and not tracked.
+  `src/ytdl.py`, `src/yt-pi`, `src/ytpi.py`, `tests/`, `docs/memory/`,
+  `LICENSE` (AGPL-3.0+), `LICENSE-DOCS` (GFDL-1.3+), `LICENSES/yt-x-MIT.txt`,
+  `SECURITY.md`, `README.md`. `yt-x` working tree is ignored and not tracked;
+  `src/yt-pi` is the tracked fork.
+- Local commits through 2026-12-22: `ee4614f` (layout/licensing), `fca2fed`
+  (README), `ffa040f` (yt-pi fork + helper + tests), `8e550c8` (`--no-ytdl`
+  fix), plus docs/packaging/memory update commit. Not pushed to `origin`.
 - Fresh local Git repository initialized 2026-12-20 because the supplied
   checkout had no Git metadata.
 
@@ -127,13 +169,20 @@ parallel.
 ## Layout
 
 - `src/ytdl.py` — the wrapper (CLI entrypoint; AGPL-3.0-or-later).
-- `tests/test_ytdl.py` — stdlib unit tests (AGPL-3.0-or-later).
+- `src/ytpi.py` — yt-pi helper (staged cookies, fallbacks, playback;
+  AGPL-3.0-or-later).
+- `src/yt-pi` — POSIX sh TUI fork of yt-x 0.8.7 (AGPL-3.0-or-later, MIT
+  upstream notice preserved).
+- `tests/test_ytdl.py`, `tests/test_ytpi.py` — stdlib unit tests
+  (AGPL-3.0-or-later).
+- `LICENSES/yt-x-MIT.txt` — upstream yt-x MIT license.
 - `README.md`, `SECURITY.md`, `AGENTS.md` — documentation (GFDL-1.3+).
 - `docs/memory/` — this bank (GFDL-1.3+).
 - `LICENSE` — GNU AGPL v3 text (software).
 - `LICENSE-DOCS` — GNU FDL v1.3 text (documentation and memory bank).
 - `pyproject.toml`, `.github/workflows/ci.yml` — packaging and CI.
 - `cookie.txt` — secret session jar, gitignored, never committed.
+- `yt-x/` — untouched upstream reference checkout, gitignored.
 
 ## External setup (user-level, outside repo)
 
@@ -149,5 +198,10 @@ parallel.
 ./src/ytdl.py --check URL
 ./src/ytdl.py --dry-run URL
 ./src/ytdl.py -P downloads URL
+./src/yt-pi --help
+./src/yt-pi --version
+YT_PI_COOKIES="$PWD/cookie.txt" ./src/yt-pi
 python3 -m unittest discover -s tests -v
+python3 -m py_compile src/ytdl.py src/ytpi.py
+sh -n src/yt-pi
 ```

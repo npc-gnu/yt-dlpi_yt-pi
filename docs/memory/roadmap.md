@@ -32,8 +32,22 @@
       README, security policy, AGPL-3.0-or-later software license,
       GFDL-1.3-or-later documentation/memory license, and unit tests.
       (See ADR-011.)
+- [x] `yt-pi` TUI fork of yt-x 0.8.7 with `src/ytpi.py` helper: staged
+      cookies, `--js-runtimes node`, primary → SABR HD → embedded 360p
+      recovery for download and play, mpv `--no-ytdl`, listen mode, disabled
+      self-update, MIT attribution, offline tests, README/AGENTS/packaging/CI
+      updates. Live-verified play (target, listen, embedded, control),
+      download (control), search metadata. (See ADR-012.)
+- [x] Diagnosed and fixed mpv exit 2 on primary playback: mpv's `ytdl_hook`
+      was rerunning yt-dlp on resolved googlevideo URLs without cookies
+      (HTTP 403); helper now passes `--no-ytdl`.
 
 ## Next (optional)
 - [ ] Optional: `--cookies-from-browser` passthrough.
 - [ ] Optional: note in `--help` that normal (non-age-gated) videos already
       get best quality via the default yt-dlp client path.
+- [ ] Optional: investigate SABR GVS PO token rejection seen 2026-12-22
+      (script-node token rejected; HTTP provider on :4416 not running) and
+      document whether a persistent bgutil HTTP provider improves SABR
+      reliability. Embedded 360p fallback remains the safety net.
+- [ ] Optional: push local commits to `origin/main`.

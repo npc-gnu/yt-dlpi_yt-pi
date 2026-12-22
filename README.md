@@ -1,24 +1,30 @@
 <!-- SPDX-License-Identifier: GFDL-1.3-or-later -->
 
-# ytdl
+# ytdl / yt-pi
 
-A small, auditable command-line wrapper around
-[`yt-dlp`](https://github.com/yt-dlp/yt-dlp) for downloading YouTube videos
-with your own signed-in account session, including age-restricted videos that
-your account is authorized to view.
+Two small tools for authenticated YouTube access with your own signed-in
+account session, including age-restricted videos your account is authorized to
+view:
 
-It is deliberately thin: a single stdlib-only Python script that shells out to
-`yt-dlp`. It does **not** forge tokens, patch a player, or make network
-requests of its own. It adds the pieces that `yt-dlp` needs on a modern
-YouTube: a private staged copy of your cookie jar, the mandatory Node.js
-runtime, and retry strategies for streams that reject media requests.
+- **`ytdl`** — an auditable, stdlib-only command-line wrapper around
+  [`yt-dlp`](https://github.com/yt-dlp/yt-dlp) for downloading
+  (`src/ytdl.py`).
+- **`yt-pi`** — a terminal browser, launcher, and player forked from
+  MIT-licensed [`yt-x`](https://github.com/Benexl/yt-x) 0.8.7 (`src/yt-pi`),
+  with a Python helper (`src/ytpi.py`) that adds staged-cookie authentication
+  and age-gate recovery to every browse, playback, and download action.
 
-> **Account risk:** using a personal account with third-party download tools is
-> a terms-of-service gray area and can lead to restrictions or a ban. Use at
-> your own risk and only download content you are authorized to access. See
+Both tools share the same safety rules: the master cookie jar is never passed
+to `yt-dlp`; a private mode-`600` copy is staged for each invocation, every
+`yt-dlp` call includes `--js-runtimes node`, and temporary files are removed
+afterwards.
+
+> **Account risk:** using a personal account with third-party tools is a
+> terms-of-service gray area and can lead to restrictions or a ban. Use at
+> your own risk and only access content you are authorized to view. See
 > [Security](#security).
 
-## Features
+## ytdl features
 
 - **Authenticated downloads** using your own Netscape-format cookie jar.
 - **Safe cookie handling** — the master jar is never passed to `yt-dlp`; every
@@ -43,6 +49,9 @@ runtime, and retry strategies for streams that reject media requests.
 | `node` on `PATH` | YouTube player challenges | passed via `--js-runtimes node` |
 | `ffmpeg` on `PATH` | merging video/audio, audio extraction | required by yt-dlp for most formats |
 | `yt-dlp-sabr` on `PATH` | SABR HD retry | optional; or set `$YTDLP_SABR` |
+| `jq` on `PATH` | yt-pi JSON parsing | required by yt-pi |
+| `fzf` (or `rofi`/`gum`) | yt-pi launcher | default launcher is `fzf` |
+| `mpv` (or `vlc`/`tplay`) | yt-pi playback | default player is `mpv` |
 
 **Optional — PO token support.** For YouTube formats that require a PO token,
 install the
@@ -71,7 +80,20 @@ Using `pipx` is also supported:
 pipx install .
 ```
 
-## Quick start
+`pip install .` installs the Python modules `ytdl` and `ytpi` (with matching
+console scripts). The `yt-pi` TUI is a POSIX shell script that expects
+`ytpi.py` in the same directory, so run it from the checkout or symlink it:
+
+```bash
+./src/yt-pi --help
+
+# symlink into PATH; the script resolves realpath, so the helper stays in src/
+ln -s "$PWD/src/yt-pi" ~/.local/bin/yt-pi
+
+# if copying instead of symlinking, copy BOTH files into the same directory
+```
+
+## ytdl quick start
 
 1. **Export your cookies.** Sign in to YouTube in your browser and export the
    site's cookies in Netscape format (for example with a cookie-export
@@ -106,7 +128,7 @@ pipx install .
    The default output is `%(title)s [%(id)s].%(ext)s` in the current
    directory.
 
-## Usage
+## ytdl usage
 
 ```text
 ytdl [OPTIONS] [URL ...]
@@ -147,7 +169,64 @@ ytdl [OPTIONS] [URL ...]
 
 When installed with pip, replace `./src/ytdl.py` with `ytdl`.
 
-## How it works
+## yt-pi
+
+`yt-pi` is a fork of `yt-x` 0.8.7: browse feeds, playlists, channels, saved
+items, and search from your terminal launcher, then watch, listen, download,
+or save. Unlike upstream it never self-updates from `yt-x` releases, and every
+`yt-dlp` operation is routed through `src/ytpi.py`.
+
+### Configuration
+
+- **Cookie jar:** defaults to `cookie.txt` relative to the current directory.
+  For launching from anywhere, set an absolute path in the config file
+  (`yt-pi --config-write` writes it to `$XDG_CONFIG_HOME/yt-pi/config`) or
+  export `YT_PI_COOKIES=/path/to/cookie.txt`. Keep the jar at mode `600`.
+- **Environment:** every config key has a `YT_PI_*` override (for example
+  `YT_PI_COOKIES`, `YT_PI_PLAYER`, `YT_PI_YT_DLP_OPTS`, `YT_PI_MPV_ARGS`).
+- **Player:** `mpv` (default), `vlc`, or `tplay` via `CONFIG_PLAYER` /
+  `YT_PI_PLAYER`.
+- **Temporary files:** staged cookies and buffered fallback media go under
+  `$TMPDIR` (or `YT_PI_TMPDIR`) with mode-`700` directories and are deleted
+  when each action ends.
+- **Helper overrides:** `YT_PI_YTDLP` (path to `yt-dlp`), `YTDLP_SABR`
+  (path to `yt-dlp-sabr`), `YT_PI_PREFLIGHT_TIMEOUT` (seconds, default `8`).
+
+### How yt-pi works
+
+Every metadata, search, channel, subscription, mix, download, and playback
+operation calls `src/ytpi.py`, which:
+
+1. enforces mode `600` on the master jar (tightening it if needed);
+2. copies it to a private temporary directory for that single yt-dlp
+   invocation and removes the copy when the invocation ends;
+3. passes `--js-runtimes node` and strips user options that could bypass the
+   staged cookies or Node runtime;
+4. resolves download/playback sources through the same recovery chain used by
+   `ytdl`:
+
+   - **Primary:** direct HTTPS stream resolution (`bv*+ba/b`, or `ba/b` for
+     listen mode), with a small HTTP Range preflight for playback to catch
+     expired/403 URLs before launching the player.
+   - **SABR HD retry:** `yt-dlp-sabr` with `-S proto:sabr` and
+     `youtube:player_client=web_creator;formats=duplicate`. SABR URLs cannot be
+     handed to the player directly, so the stream is buffered into a private
+     temporary file, played, and then deleted.
+   - **Embedded 360p last resort:** format `18` with
+     `youtube:player_client=web_embedded`, first streamed directly and then
+     buffered if direct playback fails.
+
+For playback, separate video and audio URLs are passed to `mpv` with
+`--audio-file=<audio>` (or VLC with `--input-slave`). The helper also passes
+`--no-ytdl` to mpv: mpv's built-in `ytdl_hook` would otherwise try to run
+yt-dlp on the resolved `googlevideo` URL as a web page, without cookies, and
+fail with HTTP 403.
+
+The shell fork keeps the upstream MIT attribution at the end of `src/yt-pi`
+and in `LICENSES/yt-x-MIT.txt`. Upstream self-update logic is disabled; update
+the repository checkout (or reinstall) instead.
+
+## How ytdl works
 
 ### 1. Cookie jar staging
 
@@ -222,8 +301,13 @@ behavior at the time; behavior can vary over time and between videos. See
 - Age-gated stream behavior varies by video and session. The SABR retry and
   embedded fallback improve reliability but are not a universal guarantee.
 - `yt-dlp-sabr` is an optional external binary and is not bundled.
-- Downloading via a personal account can violate YouTube's terms of service
-  and risk account restrictions.
+- SABR playback fallback must buffer the whole stream before the player opens
+  it (SABR URLs cannot be streamed directly by mpv), so it is slower to start
+  than primary playback.
+- `yt-pi` uses yt-x's POSIX shell UI and config format; extensions and themes
+  written for yt-x may work but are not tested.
+- Downloading or streaming via a personal account can violate YouTube's terms
+  of service and risk account restrictions.
 
 ## Development
 
@@ -233,11 +317,16 @@ behavior at the time; behavior can vary over time and between videos. See
 ├── SECURITY.md
 ├── LICENSE                 # AGPL-3.0-or-later (software)
 ├── LICENSE-DOCS            # GFDL-1.3-or-later (docs and memory)
+├── LICENSES/
+│   └── yt-x-MIT.txt        # upstream MIT notice for the yt-pi fork
 ├── pyproject.toml
 ├── src/
-│   └── ytdl.py
+│   ├── ytdl.py             # download wrapper
+│   ├── ytpi.py             # yt-pi helper (cookies, fallbacks, playback)
+│   └── yt-pi               # POSIX sh TUI fork of yt-x 0.8.7
 ├── tests/
-│   └── test_ytdl.py
+│   ├── test_ytdl.py
+│   └── test_ytpi.py
 ├── docs/
 │   └── memory/             # engineering memory bank (GFDL)
 ├── .github/workflows/ci.yml
@@ -251,10 +340,11 @@ Run the unit tests (no network or real cookie jar required):
 python3 -m unittest discover -s tests -v
 ```
 
-Compile-check the script:
+Compile-check the scripts and syntax-check the shell fork:
 
 ```bash
-python3 -m py_compile src/ytdl.py
+python3 -m py_compile src/ytdl.py src/ytpi.py
+sh -n src/yt-pi
 ```
 
 The engineering memory bank starts at
@@ -275,3 +365,8 @@ This repository uses split licensing:
 
 Copyright (C) 2026 npc-gnu. `yt-dlp` is a separate project with its
 own license.
+
+`src/yt-pi` is derived from `yt-x` 0.8.7, Copyright (c) 2024-2026 Benexl,
+under the MIT License; the upstream notice is preserved at the end of the
+script and in [`LICENSES/yt-x-MIT.txt`](LICENSES/yt-x-MIT.txt). The fork's
+modifications are licensed under AGPL-3.0-or-later.
