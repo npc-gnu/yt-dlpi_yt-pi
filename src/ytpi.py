@@ -513,6 +513,11 @@ def player_command(
     sources: Sequence[str],
 ) -> list[str]:
     cmd = [player]
+    if kind == "mpv":
+        # The helper already resolved direct media URLs (or buffered local
+        # files). Without --no-ytdl, mpv's ytdl_hook tries to run yt-dlp on
+        # the direct googlevideo URL as if it were a webpage and fails 403.
+        cmd.append("--no-ytdl")
     if kind == "mpv" and mode == "listen":
         cmd += ["--no-video", "--force-window=no"]
     cmd += list(opts)
@@ -577,6 +582,8 @@ def play_local_files(
     files: Sequence[Path],
 ) -> int:
     cmd = [player]
+    if kind == "mpv":
+        cmd.append("--no-ytdl")
     if kind == "mpv" and mode == "listen":
         cmd += ["--no-video", "--force-window=no"]
     cmd += list(opts)
@@ -664,6 +671,8 @@ def cmd_play(argv: Sequence[str]) -> int:
         with contextlib.suppress(OSError):
             if Path(url).exists():
                 cmd = [player_exe]
+                if kind == "mpv":
+                    cmd.append("--no-ytdl")
                 if kind == "mpv" and mode == "listen":
                     cmd += ["--no-video", "--force-window=no"]
                 cmd += opts + [url]

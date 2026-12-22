@@ -375,7 +375,13 @@ class ResolveTests(unittest.TestCase):
         )
         self.assertEqual(
             cmd,
-            ["/usr/bin/mpv", "--fs", "--audio-file=https://a", "https://v"],
+            [
+                "/usr/bin/mpv",
+                "--no-ytdl",
+                "--fs",
+                "--audio-file=https://a",
+                "https://v",
+            ],
         )
 
     def test_player_command_mpv_listen(self) -> None:
@@ -384,7 +390,13 @@ class ResolveTests(unittest.TestCase):
         )
         self.assertEqual(
             cmd,
-            ["/usr/bin/mpv", "--no-video", "--force-window=no", "https://a"],
+            [
+                "/usr/bin/mpv",
+                "--no-ytdl",
+                "--no-video",
+                "--force-window=no",
+                "https://a",
+            ],
         )
 
     def test_player_command_vlc_uses_input_slave(self) -> None:
