@@ -178,8 +178,11 @@ or save. Unlike upstream it never self-updates from `yt-x` releases, and every
 
 ### Configuration
 
-- **Cookie jar:** defaults to `cookie.txt` relative to the current directory.
-  For launching from anywhere, set an absolute path in the config file
+- **Cookie jar:** defaults to `cookie.txt`. Relative paths are checked in the
+  current directory, then the project root (parent of `src/`), the script
+  directory, and `$XDG_CONFIG_HOME/yt-pi/`, so running `./src/yt-pi` or
+  `./yt-pi` from the checkout still finds the repository's `cookie.txt`. For
+  launching from anywhere, set an absolute path in the config file
   (`yt-pi --config-write` writes it to `$XDG_CONFIG_HOME/yt-pi/config`) or
   export `YT_PI_COOKIES=/path/to/cookie.txt`. Keep the jar at mode `600`.
 - **Environment:** every config key has a `YT_PI_*` override (for example

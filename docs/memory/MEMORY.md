@@ -22,13 +22,18 @@ What a session can access is controlled by YouTube and can vary by video.
 
 - Version `0.4.0` (project `yt-dlpi`; package installs modules `yt_dlpi` and
   `ytpi`, console scripts `yt-dlpi` and `ytpi`), packaged with `pyproject.toml`
-  (`src/` layout), unit tests in `tests/` (54 total). No GitHub Actions/CI/CD
+  (`src/` layout), unit tests in `tests/` (55 total). No GitHub Actions/CI/CD
   workflows are checked in; compile, shell syntax, and unit tests run locally.
 - Renamed the downloader from `ytdl` to `yt-dlpi` (`src/yt_dlpi.py`, console
   script `yt-dlpi`, `prog=yt-dlpi`, error prefix `yt-dlpi:`, temp prefix
   `yt-dlpi-cookies-`), aligning `__version__` and `pyproject.toml` at `0.4.0`.
   `yt-pi` remains a separate tool and keeps its name. Removed
   `.github/workflows/ci.yml` and the `.github/` tree per user request.
+- Cookie discovery fix (2026-12-22): relative `CONFIG_COOKIES` paths are
+  checked in cwd, project root (`$CLI_DIR/..`), script dir, and config dir;
+  running `./yt-pi` from `src/` now finds the repository-root `cookie.txt`
+  even when the generated config has `CONFIG_COOKIES="cookie.txt"`.
+  `YT_PI_COOKIES` and absolute paths still override.
 - `src/yt-pi` fork of yt-x 0.8.7: `CLI_NAME=yt-pi`, `CLI_VERSION=0.1.0`,
   all `YT_X_*` env vars renamed `YT_PI_*`, default `CONFIG_COOKIES=cookie.txt`
   (`YT_PI_COOKIES` override), self-update disabled (`-U` prints

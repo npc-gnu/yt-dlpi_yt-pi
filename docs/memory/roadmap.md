@@ -41,6 +41,9 @@
 - [x] Diagnosed and fixed mpv exit 2 on primary playback: mpv's `ytdl_hook`
       was rerunning yt-dlp on resolved googlevideo URLs without cookies
       (HTTP 403); helper now passes `--no-ytdl`.
+- [x] Fixed yt-pi cookie discovery: relative `CONFIG_COOKIES` paths now
+      resolve from cwd, project root, script dir, and config dir, so running
+      `./yt-pi` from `src/` finds the root `cookie.txt`. (See ADR-014.)
 - [x] Renamed downloader project/CLI from `ytdl` to `yt-dlpi`
       (`src/yt_dlpi.py`, console script `yt-dlpi`, version `0.4.0`) while
       keeping `yt-pi` distinct; removed GitHub CI/CD workflows and refreshed

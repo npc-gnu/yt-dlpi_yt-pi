@@ -858,6 +858,7 @@ class ShellScriptTests(unittest.TestCase):
             'python3 "$CLI_HELPER_PATH" download',
             'python3 "$CLI_HELPER_PATH" play',
             'python3 "$CLI_HELPER_PATH" yt-dlp',
+            "_util_resolve_config_cookies",
         ):
             self.assertIn(expected, text)
         if subprocess.run(["sh", "-c", "true"]).returncode == 0:
@@ -865,6 +866,47 @@ class ShellScriptTests(unittest.TestCase):
                 ["sh", "-n", str(script)], capture_output=True, text=True
             )
             self.assertEqual(res.returncode, 0, res.stderr)
+
+    def test_yt_pi_resolves_project_cookie_from_src_dir(self) -> None:
+        if subprocess.run(["sh", "-c", "true"]).returncode != 0:
+            self.skipTest("POSIX sh not available")
+        with tempfile.TemporaryDirectory(prefix="ytpi-cookie-resolve-") as tmp:
+            root = Path(tmp) / "project"
+            src = root / "src"
+            src.mkdir(parents=True)
+            cookie = root / "cookie.txt"
+            cookie.write_text("# dummy cookie jar for test\n", encoding="utf-8")
+            source = (ROOT / "src" / "yt-pi").read_text(encoding="utf-8")
+            marker = 'main "$@"\n'
+            self.assertIn(marker, source)
+            harness = source.replace(
+                marker,
+                '\n_load_config\nprintf "COOKIE=%s\\n" "$CONFIG_COOKIES"\n',
+            )
+            script = src / "yt-pi"
+            script.write_text(harness, encoding="utf-8")
+            env = dict(os.environ)
+            env.pop("YT_PI_COOKIES", None)
+            env.update(
+                {
+                    "HOME": tmp,
+                    "XDG_CONFIG_HOME": str(Path(tmp) / "config"),
+                    "XDG_CACHE_HOME": str(Path(tmp) / "cache"),
+                }
+            )
+            res = subprocess.run(
+                ["sh", str(script)],
+                cwd=src,
+                capture_output=True,
+                text=True,
+                env=env,
+                timeout=30,
+            )
+            self.assertEqual(res.returncode, 0, res.stderr)
+            lines = [line for line in res.stdout.splitlines() if line.startswith("COOKIE=")]
+            self.assertTrue(lines, res.stdout + res.stderr)
+            resolved = Path(lines[-1].split("=", 1)[1])
+            self.assertEqual(resolved.resolve(), cookie.resolve())
 
     def test_yt_pi_version_runs_offline(self) -> None:
         if subprocess.run(["sh", "-c", "true"]).returncode != 0:

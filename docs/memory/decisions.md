@@ -124,3 +124,13 @@ the separate `yt-pi` TUI. Rename the project and CLI to `yt-dlpi`
 CI/CD workflows (`.github/workflows/ci.yml` and the `.github/` tree) and rely
 on documented local compile/tests (`py_compile`, `sh -n`, `unittest`). Prior
 ADR-011 references to CI are superseded by this decision.
+
+## ADR-014 — Resolve relative yt-pi cookie paths from project/config dirs
+Status: accepted (2026-12-22)
+Running `./yt-pi` from `src/` failed with `cookie file not found: cookie.txt`
+because the generated config used the default relative `CONFIG_COOKIES` and
+the live jar lives at the repository root. `_util_resolve_config_cookies`
+now keeps absolute paths untouched; for relative paths it tries cwd first,
+then the project root (parent of `src/`), the script directory, and the XDG
+config directory. `YT_PI_COOKIES` still overrides config. Added an offline
+shell resolution test.

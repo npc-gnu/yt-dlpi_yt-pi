@@ -334,7 +334,7 @@ __load_default_lang() {
   TXT_PREVIEW_INSTALL_VIEWER="please install a terminal image viewer\neither icat for kitty terminal and wezterm or imgcat or chafa or viu"
 
   TXT_CONFIG_BROWSER_NOT_SET="Please set CONFIG_BROWSER to proceed"
-  TXT_COOKIES_NOT_SET="CONFIG_COOKIES does not point to an existing cookie file. Set CONFIG_COOKIES or export a Netscape cookie jar from a signed-in browser (keep it mode 600 and never commit it)"
+  TXT_COOKIES_NOT_SET="CONFIG_COOKIES does not point to an existing cookie file. Set CONFIG_COOKIES or YT_PI_COOKIES to your Netscape cookie jar (keep it mode 600 and never commit it)"
 
   TXT_MY_CMDS_FILE_NOT_FOUND="You dont have any custom cmds. Create them here $CLI_MY_CMDS_FILE or use the ui"
   TXT_MY_VIDEOS_FILE_NOT_FOUND="You dont have any saved videos. Start saving videos to generate this file or edit the file here $CLI_MY_VIDEOS_FILE"
@@ -889,6 +889,9 @@ CONFIG_VIU_ARGS="$CONFIG_VIU_ARGS"
 CONFIG_YT_DLP_OPTS="$CONFIG_YT_DLP_OPTS"
 
 # Netscape cookie jar for authenticated YouTube requests.
+# Relative paths are checked from the current directory, then the project
+# root (the parent of src/), the script directory, and the config directory.
+# YT_PI_COOKIES overrides this value.
 # yt-pi stages a private mode-600 temp copy for every yt-dlp invocation; the
 # master jar itself is never handed to yt-dlp. Keep it mode 600 and never commit.
 CONFIG_COOKIES="$CONFIG_COOKIES"
@@ -979,6 +982,26 @@ CONFIG_CACHE_RETENTION_DAYS="$CONFIG_CACHE_RETENTION_DAYS"
 EOF
 }
 
+_util_resolve_config_cookies() {
+  # Resolve relative cookie paths so running yt-pi from src/ (or a symlink)
+  # still finds the repository's cookie.txt. Absolute paths are untouched.
+  local cookie_path cookie_base
+  cookie_path="$CONFIG_COOKIES"
+
+  case "$cookie_path" in
+  "" | /*) return 0 ;;
+  esac
+
+  [ -f "$cookie_path" ] && return 0
+
+  for cookie_base in "$CLI_DIR/.." "$CLI_DIR" "$CLI_CONFIG_DIR"; do
+    if [ -f "$cookie_base/$cookie_path" ]; then
+      CONFIG_COOKIES="$cookie_base/$cookie_path"
+      return 0
+    fi
+  done
+}
+
 _load_config() {
   __load_default_config
 
@@ -987,6 +1010,7 @@ _load_config() {
   . "$CLI_CONFIG_FILE"
 
   __load_env_config
+  _util_resolve_config_cookies
   __load_default_lang
   __load_default_theme
   __post_config_load
