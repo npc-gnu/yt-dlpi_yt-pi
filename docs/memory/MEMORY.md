@@ -124,8 +124,8 @@ What a session can access is controlled by YouTube and can vary by video.
 - Local commits through 2026-12-22: `ee4614f` (layout/licensing), `fca2fed`
   (README), `ffa040f` (yt-pi fork + helper + tests), `8e550c8` (`--no-ytdl`
   fix), `0b67302` (docs/packaging/memory), and the yt-dlpi rename /
-  GitHub-readiness commit. Pushed to `origin/main` (`npc-gnu/FUCK-YOUR-AGE-VERIFICATION-BS-`)
-  on 2026-12-22.
+  GitHub-readiness commit. Pushed to `origin/main` (`npc-gnu/yt-dlpi_yt-pi`,
+  formerly `npc-gnu/FUCK-YOUR-AGE-VERIFICATION-BS-`) on 2026-12-22.
 - Fresh local Git repository initialized 2026-12-20 because the supplied
   checkout had no Git metadata.
 

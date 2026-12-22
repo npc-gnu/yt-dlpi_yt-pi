@@ -35,7 +35,7 @@ readonly CLI_APP_NAME="${YT_PI_APP_NAME:-"$CLI_NAME"}"
 readonly CLI_VERSION="0.1.0"
 readonly CLI_UPSTREAM="yt-x 0.8.7"
 readonly CLI_AUTHOR="yt-pi contributors"
-readonly CLI_REPO_URL="https://github.com/npc-gnu/FUCK-YOUR-AGE-VERIFICATION-BS-"
+readonly CLI_REPO_URL="https://github.com/npc-gnu/yt-dlpi_yt-pi"
 
 # ==============================================================================
 # SETUP
